@@ -200,10 +200,10 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
     <div class="small" id="mSmall"></div>
     <ul id="mList">
       <li><b>左の親指</b>　すべらせてラケットを球の来る所へ。勝手には寄りません</li>
-      <li><b>当てるだけ</b>　ラケットが届けば返る。強い下回転はネットにかかります</li>
+      <li><b>当てるだけ</b>　届けば返る（下がるとロビング）。強い下回転はネット</li>
       <li><b>右の親指</b>　はじいて打つ。上＝ドライブ、下＝カット、横＝横回転、斜め下＝流し</li>
       <li><b>ツッツキ</b>　右側を素早くタップ（左・中・右でコース）。台の上の球だけ</li>
-      <li><b>タイミング</b>　縮む輪が重なる瞬間にはじくとジャスト</li>
+      <li><b>タイミング</b>　縮む輪が重なる瞬間にはじくとジャスト。黄色い輪は上にはじくとスマッシュ</li>
       <li><b>サーブ</b>　下＝下回転、上＝上回転、横＝横回転、タップ＝回転なし</li>
       <li><b>PC</b>　矢印キーで打つ、A・Dで移動、Z・X・Cでツッツキ</li>
     </ul>
@@ -243,10 +243,14 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
         <h3>移動</h3>
         <div class="seg" data-key="read"><button type="button" data-val="free">全部自分で</button><button type="button" data-val="self">左右だけ自分で</button><button type="button" data-val="auto">おまかせ</button></div>
       </div>
+      <div>
+        <h3>指の移動量</h3>
+        <div class="seg" data-key="gain"><button type="button" data-val="0">小</button><button type="button" data-val="1">中</button><button type="button" data-val="2">大</button></div>
+      </div>
     </div>
     <dl class="desc">
-      <dt>かんたん</dt><dd>指で打つ瞬間と打ち方を決めます。上へはじくとドライブ、下へはじくとカット、横で横回転、斜め下で流し、素早いタップでツッツキ。縮む輪が重なる瞬間にはじくとジャスト。早いとフォアは左へ・バックは右へ、遅いとその逆へそれ、球威も落ちます。</dd>
-      <dt>全部自分で</dt><dd>左の親指を上下左右にすべらせて、前後左右とも自分で動きます。打った後も中央へ戻らず、置いた所に残ります。短い球には前へ出てください（指を上へ）。得点の後は定位置に戻ります。</dd>
+      <dt>かんたん</dt><dd>指で打つ瞬間と打ち方を決めます。上へはじくとドライブ、下へはじくとカット、横で横回転、斜め下で流し、素早いタップでツッツキ。縮む輪が重なる瞬間にはじくとジャスト。早いとフォアは左へ・バックは右へ、遅いとその逆へそれ、球威も落ちます。高い球（輪が黄色）は、上へはじくとスマッシュになります。足元の帯は届く範囲で、緑なら次の球に届きます。</dd>
+      <dt>全部自分で</dt><dd>左の親指を上下左右にすべらせて、前後左右とも自分で動きます。打った後も中央へ戻らず、置いた所に残ります。大きく後ろへ下がって当てるだけにすると、高く上がるロビングになります。短い球には前へ出てください（指を上へ）。得点の後は定位置に戻ります。</dd>
       <dt>左右だけ自分で</dt><dd>左右は自分で合わせます。前後は自動で、打った後は中央へ戻ります。どちらの設定でも、はじかなくてもラケットが届けば当たって返ります（ブロック）。強い下回転は、当てるだけだとネットにかかります。</dd>
       <dt>おまかせ</dt><dd>体は自動で球の所へ動きます。はじかないと空振りです。</dd>
       <dt>マニュアル</dt><dd>ドラッグで体を動かし、当たる瞬間の動きがそのまま振りになります。</dd>
@@ -340,7 +344,7 @@ const FOOT={react:.25,vmax:380,acc:2200,armX:40,armY:30};
 const body={x:230,y:800,mx:0,my:0};
 function moveBody(p,tx,ty,vmax,acc,dt,xv,xa){
   for(const [k,vk,t] of [['x','mx',tx],['y','my',ty]]){
-    const v=k==='x'&&xv||vmax, a=k==='x'&&xa||acc, d=t-p[k];
+    const v=xv||vmax, a=xa||acc, d=t-p[k];
     const want=Math.sign(d)*Math.min(v,Math.sqrt(2*a*Math.abs(d)));   // 着く前に減速する
     p[vk]=(p[vk]||0)+clamp(want-(p[vk]||0),-a*dt,a*dt);
     p[k]+=p[vk]*dt;
@@ -425,7 +429,8 @@ function wake(){ if(audio)return; try{const C=window.AudioContext||window.webkit
 /* ================================================================
    物理（2D版から移植）
    ================================================================ */
-function azOf(top){ return clamp(-(G+top*MAG_T),-4200,-520); }
+// 下回転は少し浮いて伸びるが、ふわふわ遅くはしない
+function azOf(top){ return top>=0?clamp(-(G+top*MAG_T),-4200,-520):clamp(-(G+top*MAG_T*.4),-1500,-900); }
 function solve(x0,y0,z0,tx,ty,top,side,spd){
   const dx=tx-x0, dy=ty-y0, d=Math.hypot(dx,dy), az=azOf(top);
   let t=(.42+d/1250)/(spd||1);
@@ -439,8 +444,8 @@ function solve(x0,y0,z0,tx,ty,top,side,spd){
   return {vx:(dx-.5*ax*t*t)/t,vy:dy/t,vz:vz};
 }
 function bounceVel(b){
-  b.vz=-b.vz*REST*(1-.32*clamp(b.top,-1,1));
-  b.vy*=(1+.4*b.top); b.vx*=(1+.12*b.top);
+  b.vz=-b.vz*REST*(1-(b.top<0?.16:.32)*clamp(b.top,-1,1));
+  b.vy*=(1+(b.top<0?.18:.4)*b.top); b.vx*=(1+.12*b.top);      // 下回転の弾んだ後の失速は控えめ
   b.vx+=b.side*260;
   b.top*=.62; b.side*=.55;
 }
@@ -546,12 +551,16 @@ function idealAngle(){
            下へ切って返す（ツッツキ）なら持ち上げはいらない。
    どれだけ影響を受けるかはラバーしだい（表ソフトはほとんど受けない）。 */
 let LIFT_K=850;
+const SMASH_Z=105, CPU_SMASH_Z=92;   // これより高い球は叩ける
+const LOB_Y=878;                      // 自分がここより下がって当てるだけなら、ロビング
 function incomingSpin(rb,inTop,ownTop,pw,ty,dir,react,stroke){
   if(inTop>=0){
     const k=(1-clamp(pw*.55,0,.55))*rb.top*react;
     // カットブロック：下へ引いて上回転の勢いを吸収する
     if(stroke==='cut') return {ty:ty-dir*inTop*30*k, lift:inTop*25*k, short:0, pop:0};
-    if(stroke==='block') return {ty:ty-dir*inTop*70*k, lift:inTop*75*k, short:0, pop:0};
+    if(stroke==='block') return {ty:ty-dir*inTop*55*k, lift:inTop*55*k, short:0, pop:0};
+    if(stroke==='lob') return {ty:ty-dir*inTop*35*k, lift:inTop*30*k, short:0, pop:0};
+    if(stroke==='smash') return {ty:ty-dir*inTop*60*k, lift:inTop*40*k, short:0, pop:0};
     // 上回転をツッツくと、回転に負けて浮いて長くなる
     const pop=stroke==='push'?inTop*rb.top*react*1.3:0;
     return {ty:ty-dir*inTop*150*k+dir*pop*300, lift:inTop*170*k+pop*520, short:0, pop:pop};
@@ -559,7 +568,7 @@ function incomingSpin(rb,inTop,ownTop,pw,ty,dir,react,stroke){
   const b=-inTop;
   const need=clamp(b*1.6,0,1.15);                        // 持ち上げに必要な振り上げ
   // ツッツキは持ち上げ不要。カットは少し落ちる。ドライブは振り上げの不足分だけ落ちる
-  const short=stroke==='push'?0:(stroke==='block'?Math.max(0,need-.4):stroke==='cut'?Math.max(0,need-.45)*.8:Math.max(0,need-Math.max(0,ownTop)))*rb.bsp;
+  const short=stroke==='push'?0:(stroke==='block'?Math.max(0,need-.56):stroke==='lob'?Math.max(0,need-.7):stroke==='smash'?Math.max(0,need-.8)*.4:stroke==='cut'?Math.max(0,need-.45)*.8:Math.max(0,need-Math.max(0,ownTop)))*rb.bsp;
   const k=rb.bsp*react;
   return {
     ty:ty+(stroke==='push'?dir*b*60*k:0) - dir*short*200,
@@ -583,8 +592,9 @@ function strike(p,block){
     else sw={vx:p.svx,vy:p.svy};
     const ownTop=tapped?-.65:clamp(-sw.vy/440,-1,1), ownSide=tapped?0:clamp(sw.vx/440,-1,1);
     pw=tapped?.28:clamp(Math.max(Math.hypot(sw.vx,sw.vy)/700,.24),0,1);
-    if(block) pw=.25;
-    stroke=tapped?'push':block?'block':ownTop<-.2?'cut':'drive';
+    if(block) pw=.3;
+    const smash=!block&&!tapped&&ownTop>.3&&ball.z>=SMASH_Z;
+    stroke=tapped?'push':block?(p.y>=LOB_Y?'lob':'block'):ownTop<-.2?'cut':smash?'smash':'drive';
     push=stroke==='push';
     if(push){
       // ツッツキ：遅く低く短めに、下回転で返す。コースはタップした位置
@@ -592,13 +602,19 @@ function strike(p,block){
       side=clamp(-rb.rev*.7*inSide,-1,1);
       ty=NET_Y-135-rb.deep*.5*(NET_Y-T.y0);
       tx=clamp(sw.tx+p.ang*AIM,T.x0+16,T.x1-16);
+    }else if(stroke==='smash'){
+      // スマッシュ：回転は少なめ、深く速く
+      top=clamp(.15*rb.gen-rb.rev*inTop,-cap,cap);
+      side=clamp(ownSide*rb.gen*.3-rb.rev*.7*inSide,-1,1);
+      ty=NET_Y-225-rb.deep*(NET_Y-T.y0)*.5;
+      tx=clamp(ball.x+sw.vx*.3+p.ang*AIM,T.x0+22,T.x1-22);
     }else{
       top=clamp(ownTop*rb.gen-rb.rev*inTop,-cap,cap);
       side=clamp(ownSide*rb.gen-rb.rev*.7*inSide,-1,1);
-      ty=stroke==='cut'?NET_Y-(85+pw*240)-rb.deep*(NET_Y-T.y0):NET_Y-(70+pw*(NET_Y-T.y0-120))-rb.deep*(NET_Y-T.y0);
+      ty=stroke==='lob'?NET_Y-255-rb.deep*(NET_Y-T.y0)*.4:stroke==='cut'?NET_Y-(85+pw*240)-rb.deep*(NET_Y-T.y0):NET_Y-(70+pw*(NET_Y-T.y0-120))-rb.deep*(NET_Y-T.y0);
       tx=clamp(ball.x+sw.vx*.3+p.ang*AIM,T.x0+16,T.x1-16);
     }
-    kind=block?'ブロック':push?'ツッツキ':stroke==='cut'?(Math.abs(ownSide)>.35?'流し':inTop>.15?'カットブロック':'カット'):'';
+    kind=stroke==='lob'?'ロビング':block?'ブロック':stroke==='smash'?'スマッシュ':push?'ツッツキ':stroke==='cut'?(Math.abs(ownSide)>.35?'流し':inTop>.15?'カットブロック':'カット'):'';
     ({ty,lift,short,pop}=incomingSpin(rb,inTop,ownTop,pw,ty,dir,1,stroke));
     if(push&&ball.z>95){ const hp=Math.min(1,(ball.z-95)/60); lift+=hp*260; ty+=dir*hp*120; pop+=hp; }  // 高い球をツッツくと浮く
     tx+=sideDeviation(p,st,inSide);
@@ -613,7 +629,7 @@ function strike(p,block){
       ty+=(NET_Y-ty)*loss*.6;            // 球威が落ちると浅くなる
       if(short>.25) flash('持ち上げ不足','#e86a4a');
       else if(pop>.3) flash('ツッツキが浮いた','#e86a4a');
-      else if(block) flash(short>.08?'持ち上げ不足':'ブロック',short>.08?'#e86a4a':'#9fd0ff');
+      else if(block) flash(short>.08?'持ち上げ不足':kind,short>.08?'#e86a4a':'#9fd0ff');
       else if(Math.abs(t)<=J) flash((kind?kind+'・':'')+'ジャスト！','#4fd1a5');
       else flash((kind?kind+'・':'')+(t<0?'早い':'遅い'),'#e8c04a');
     }else if(short>.25) flash('持ち上げ不足','#e86a4a');
@@ -634,7 +650,11 @@ function strike(p,block){
     // 速い上回転には、ときどきカットブロック
     if(inTop>.4&&ball.z<=75&&Math.random()<.18){ stroke='cut'; ownTop=-.5; pw=.2+Math.random()*.25; }
     push=stroke==='push';
-    if(stroke==='cut'){
+    if(stroke==='drive'&&ball.z>=CPU_SMASH_Z&&Math.random()<[.5,.75,.9][S.lv]) stroke='smash';
+    if(stroke==='smash'){
+      top=clamp(.15*rb.gen-rb.rev*inTop,-cap,cap);
+      ty=NET_Y+220+rb.deep*(T.y1-NET_Y)*.5;
+    }else if(stroke==='cut'){
       top=clamp(ownTop*rb.gen-rb.rev*inTop,-cap,cap);
       ty=NET_Y+(85+pw*240)+rb.deep*(T.y1-NET_Y);
     }else if(push){
@@ -652,7 +672,9 @@ function strike(p,block){
     if(rb.ctl>1){ tx+=(Math.random()*2-1)*22*(rb.ctl-1); ty+=(Math.random()*2-1)*28*(rb.ctl-1)*pw; }
     tx+=sideDeviation(p,st,inSide)*(1-read*.85);
   }
-  const spd=(push?.62+pw*.3:stroke==='cut'?.68+pw*.35:stroke==='block'?.8:.85+pw*.45)*rb.spd;
+  // スマッシュは打点が高いほど速い。相手のスマッシュは少し遅め（返す余地を残す）
+  const smashSpd=stroke!=='smash'?0:isMe?2.25+pw*.35+clamp((ball.z-SMASH_Z)/100,0,.4):[1.6,1.85,2.1][S.lv];
+  const spd=(push?1.22+pw*.3:stroke==='cut'?.68+pw*.35:stroke==='block'?1.35:stroke==='lob'?.92:stroke==='smash'?smashSpd:.85+pw*.45)*rb.spd;
   tx=clamp(tx,T.x0-50,T.x1+50);
   const sol=solve(ball.x,ball.y,ball.z,tx,ty,top,side,spd);
   sol.vz+=lift;
@@ -662,6 +684,7 @@ function strike(p,block){
   S.rally++; paintUI();
   if(isMe) showStroke(st,top,side,rb.rev>0&&(Math.abs(inTop)>.12||Math.abs(inSide)>.12));
   blip(isMe?(p.rub[st]==='omote'?560:p.rub[st]==='tsubu'?320:470):380,.045,.1);
+  if(stroke==='smash'){ blip(760,.07,.14); if(!isMe) flash('相手のスマッシュ','#e8c04a'); }
   computePath();
   if(isMe) planCpu(true);
   if(isMe&&MP.on) MP.sendShot(false);
@@ -715,7 +738,7 @@ function serveLaunch(sw){
   const own=S.server, p=own==='me'?me:cpu, dir=p.face;
   if(own==='cpu') sw=cpuServeSwing();
   const spin=serveSpin(p,sw);
-  const x0=clamp(p.x+(p.face<0?30:-30),T.x0+20,T.x1-20);
+  const x0=clamp(p.x+(p.face<0?30:-30),-40,500);   // 台の横からでも出せる
   const y0=own==='me'?Math.max(p.y-PLANE,T.y1+3):Math.min(p.y+PLANE,T.y0-3);
   const z0=70;
   // 狙い：相手コートの、長さ depth（0=ネット際 1=エンドライン）の所。横は自分なら角度、相手ならランダム
@@ -723,15 +746,20 @@ function serveLaunch(sw){
   const ty=own==='me'?NET_Y-spin.depth*half*.92:NET_Y+spin.depth*half*.92;
   const tx=own==='me'?clamp(230+(230-p.x)*.35+p.ang*AIM*.8,T.x0+40,T.x1-40):T.x0+50+Math.random()*(T.x1-T.x0-100);
   let f=null, best=1e9;
-  for(const sp of [300,350,400,450,500,560,620,680]){
+  // 下回転は遅くなりすぎないように、速めの球を探す
+  const back=spin.top<0;
+  // 台の端や外から横回転を掛ける時は、曲がりを打ち消すため横の速さを広げて探し直す
+  for(const wide of [420,840]){ if(f) break;
+  for(const sp of back?[440,480,520,560,620,680]:[300,350,400,450,500,560,620,680]){
     for(let vz=-200;vz<=560;vz+=20){
-      for(let vx=-420;vx<=420;vx+=60){
+      for(let vx=-wide;vx<=wide;vx+=60){
         const l=simServe(x0,y0,z0,vx,dir*sp,vz,own,spin.top,spin.side);
         if(!l) continue;
-        const d=Math.hypot(l.x-tx,(l.y-ty)*1.3)+sp*.02+Math.max(0,l.peak-90)*1.2;   // 狙いに近く、低く、同じなら遅い方
+        const d=Math.hypot(l.x-tx,(l.y-ty)*1.3)+(back?Math.abs(sp-600)*.25:sp*.02)+Math.max(0,l.peak-90)*1.2;   // 狙いに近く、低く
         if(d<best){ best=d; f={vx:vx,vy:dir*sp,vz:vz}; }
       }
     }
+  }
   }
   if(!f){ spin.top=0; spin.side=0; f={vx:0,vy:dir*500,vz:165}; }
   Object.assign(ball,{x:x0,y:y0,z:z0,vx:f.vx,vy:f.vy,vz:f.vz,top:Math.min(0,spin.top),side:spin.side,pend:Math.max(0,spin.top)});
@@ -782,7 +810,7 @@ function toServe(){
   foot.x=foot.y=null; if(freeMove()){ tgt.x=230; tgt.y=800; }
   R={hitter:null,bOwn:0,bOpp:0,serve:false,tried:{me:false,cpu:false}};
   Object.assign(ball,{vx:0,vy:0,vz:0,top:0,side:0,pend:0});
-  if(S.server==='me') message('あなたのサーブ','下にはじく：短い下回転\n上にはじく：長い上回転\n横にはじく：横回転','タップ / スペースで回転なし',true);
+  if(S.server==='me') message('あなたのサーブ','下にはじく：短い下回転\n上にはじく：長い上回転\n横にはじく：横回転'+(split()?'\n左の親指：サーブの位置を移動':''),'タップ / スペースで回転なし',true);
   else{ message('相手のサーブ','','',true); if(!MP.on) setTimeout(()=>{ if(S.phase==='serve'&&S.server==='cpu'&&!MP.on) serveLaunch(); },1000); }
   paintUI();
 }
@@ -875,7 +903,7 @@ stage.addEventListener('pointerdown',e=>{
   if(CFG.ctrl==='manual'&&e.pointerType==='mouse'&&stage.requestPointerLock&&document.pointerLockElement!==stage){
     try{ const r=stage.requestPointerLock(); if(r&&r.catch) r.catch(()=>{}); }catch(err){}
   }
-  act();
+  if(!(f.zone==='move'&&S.phase==='serve'&&S.server==='me')) act();
 });
 // かんたん操作：指の動きは「打ち方の予約」。直近のはじき（方向と速さ）を覚えておき、当たる瞬間に使う
 const SW={armed:null};
@@ -898,7 +926,7 @@ function swingLabel(vx,vy){
 const split=()=>CFG.ctrl==='easy'&&CFG.read!=='auto';
 // 全部自分で：前後左右とも置いた所に残る（打った後も中央へ戻らない）
 const freeMove=()=>CFG.ctrl==='easy'&&CFG.read==='free';
-const MOVE_GAIN=2.3;                      // 指 1px で体が動く量
+const moveGain=()=>[1.7,2.3,3.1][+CFG.gain]||2.3;   // 指 1px で体が動く量
 const thumb=$('thumb');
 function feedSwipe(sw,dx,dy){
   sw.x+=dx; sw.y+=dy;
@@ -929,12 +957,12 @@ stage.addEventListener('pointermove',e=>{
   if(document.pointerLockElement===stage&&(Math.abs(dx)>250||Math.abs(dy)>250)) return;
   if(e.pointerType==='mouse') f.down=!!(e.buttons&1)||document.pointerLockElement===stage;
   f.dx+=dx; f.dy+=dy; f.far=Math.max(f.far,Math.hypot(f.dx,f.dy));
-  if(servePend){ feedSwipe(f.sw,dx,dy); return; }
+  if(servePend&&f.zone!=='move'){ feedSwipe(f.sw,dx,dy); return; }
   if(CFG.ctrl==='easy'){
     if(f.zone!=='move'){ feedSwipe(f.sw,dx,dy); return; }
     if(f.down&&e.pointerType!=='mouse') showThumb(f);
     // 左半分：左右にすべらせた分だけ体を動かす（触れただけの小さな揺れは無視）
-    if(f.down&&f.far>=4&&canSlide()){ f.moving=true; slide(dx*MOVE_GAIN,dy*MOVE_GAIN); }
+    if(f.down&&f.far>=4&&canSlide()){ f.moving=true; slide(dx*moveGain(),dy*moveGain()*.85); }
     return;
   }
   const k=sens();
@@ -946,8 +974,10 @@ stage.addEventListener('pointerup',e=>{
   // ほとんど動かさず素早く離した＝タップ（移動側は除く）
   if(!servePend&&f&&f.zone!=='move'&&f.far<12&&performance.now()-f.ms<240)
     armPush(document.pointerLockElement===stage?230:tapTarget(f.x0),f.t);
-  if(servePend&&S.phase==='serve'&&S.server==='me') serveLaunch(SW.armed&&now-SW.armed.t<.3?takeSwing():null);
-  servePend=false;
+  if(f&&f.zone!=='move'){
+    if(servePend&&S.phase==='serve'&&S.server==='me') serveLaunch(SW.armed&&now-SW.armed.t<.3?takeSwing():null);
+    servePend=false;
+  }
 });
 stage.addEventListener('pointercancel',e=>{ fingers.delete(e.pointerId); thumb.style.display='none'; });
 function showThumb(f){ thumb.style.display='block'; thumb.style.left=f.x+'px'; thumb.style.top=f.y+'px'; }
@@ -1001,19 +1031,20 @@ function tapTarget(clientX){
 const foot={x:null,y:null,shot:null};
 function slide(du,dv){
   foot.x=clamp((foot.x??body.x)+du,-60,520);
-  if(freeMove()) foot.y=clamp((foot.y??body.y)+(dv||0),me.ylo,me.yhi);
+  if(freeMove()) foot.y=clamp((foot.y??body.y)+(dv||0),me.ylo,S.phase==='serve'&&S.server==='me'?850:me.yhi);
 }
-// 全部自分で：相手のサーブ待ちからラリー中まで動ける（自分のサーブは定位置から）
-function canSlide(){ return S.phase==='play'||(freeMove()&&S.phase==='serve'&&S.server!=='me'); }
+// 自分のサーブは打つ位置を選べる。「全部自分で」は相手のサーブ待ちも動ける
+function canSlide(){ return S.phase==='play'||(S.phase==='serve'&&(S.server==='me'?split():freeMove())); }
 function hitFinger(){ for(const f of fingers.values()) if(f.down&&f.zone!=='move') return true; return false; }
 function holding(){ if(keys.a||keys.d||keys.w||keys.s) return true; for(const f of fingers.values()) if(f.down&&f.moving) return true; return false; }
 function footManual(){ return split()&&canSlide()&&foot.x!=null; }
 
 /* ---------------- 設定 ---------------- */
-const CFG={lv:'1',meFore:'ura',meBack:'ura',cpuFore:'ura',cpuBack:'ura',meBo:'1',meSp:'1',cpuBo:'1',cpuSp:'1',ctrl:'easy',angMode:'auto',read:'self'};
+const CFG={lv:'1',meFore:'ura',meBack:'ura',cpuFore:'ura',cpuBack:'ura',meBo:'1',meSp:'1',cpuBo:'1',cpuSp:'1',ctrl:'easy',angMode:'auto',read:'self',gain:'1'};
 function applyCfg(){
   S.lv=+CFG.lv;
   me.rub.fore=CFG.meFore; me.rub.back=CFG.meBack;
+  me.yhi=freeMove()?960:900;   // 全部自分で、の時は後ろへ大きく下がれる
   me.ura.bo=+CFG.meBo||0; me.ura.sp=+CFG.meSp||0;
   if(!MP.on){ cpu.rub.fore=CFG.cpuFore; cpu.rub.back=CFG.cpuBack; cpu.ura.bo=+CFG.cpuBo||0; cpu.ura.sp=+CFG.cpuSp||0; }
   ui.ang.disabled=CFG.angMode==='auto';
@@ -1026,9 +1057,10 @@ function applyCfg(){
   paintRackets();
 }
 document.querySelectorAll('.seg[data-key]').forEach(g=>{
-  g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ CFG[g.dataset.key]=b.dataset.val; applyCfg(); if(g.dataset.key==='read') try{ localStorage.setItem('tt-move',CFG.read); }catch(e){} }));
+  g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ CFG[g.dataset.key]=b.dataset.val; applyCfg(); if(g.dataset.key==='read'||g.dataset.key==='gain') try{ localStorage.setItem(g.dataset.key==='read'?'tt-move':'tt-gain',CFG[g.dataset.key]); }catch(e){} }));
 });
-try{ const m=localStorage.getItem('tt-move'); if(['free','self','auto'].includes(m)) CFG.read=m; }catch(e){}
+try{ const m=localStorage.getItem('tt-move'); if(['free','self','auto'].includes(m)) CFG.read=m;
+  const g=localStorage.getItem('tt-gain'); if(['0','1','2'].includes(g)) CFG.gain=g; }catch(e){}
 function openSheet(){ ui.sheet.classList.add('open'); if(document.exitPointerLock&&document.pointerLockElement) document.exitPointerLock(); $('closeSet').focus({preventScroll:true}); ui.sheet.querySelector('.card').scrollTop=0; }
 function closeSheet(){ ui.sheet.classList.remove('open'); }
 $('openSet').addEventListener('click',openSheet);
@@ -1113,6 +1145,9 @@ function makePlayer(skinColor){
   hand.position.set(0,-.13,0); hand.scale.set(1,1.25,1.1); P.racket.add(hand);
   const thumb=new THREE.Mesh(new THREE.SphereGeometry(.016,10,8),lam(skinColor));
   thumb.position.set(0,-.088,.022); P.racket.add(thumb);
+  // 人差し指：裏側の面の下の縁に沿わせる（シェークハンドの握り）
+  const index=new THREE.Mesh(new THREE.SphereGeometry(.014,12,8),lam(skinColor));
+  index.scale.set(1,3.3,.8); index.position.set(-.028,-.05,-.012); index.rotation.z=.72; P.racket.add(index);
   // 足元の輪
   P.floor=new THREE.Group(); scene.add(P.floor);
   const half=(col,start,op)=>{ const m=new THREE.Mesh(new THREE.RingGeometry(.26,.31,32,1,start,Math.PI),
@@ -1147,6 +1182,9 @@ const hitTime=new THREE.Mesh(new THREE.RingGeometry(.058,.066,36),new THREE.Mesh
 hitMark.renderOrder=hitTime.renderOrder=5; scene.add(hitMark); scene.add(hitTime);
 const pushMark=new THREE.Mesh(new THREE.RingGeometry(.026,.036,28),new THREE.MeshBasicMaterial({color:0x6aa8ff,transparent:true,opacity:.95,side:THREE.DoubleSide,depthTest:false}));
 pushMark.renderOrder=6; scene.add(pushMark);
+// 届く範囲の帯（緑＝次の球に届く、橙＝届かない）
+const reachBar=new THREE.Mesh(new THREE.BoxGeometry((REACH.fore[1]-REACH.back[0])*SC,.006,.022),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,depthTest:false}));
+reachBar.renderOrder=4; scene.add(reachBar);
 const trail=[], trailMeshes=[];
 for(let i=0;i<10;i++){ const m=new THREE.Mesh(new THREE.SphereGeometry(.016,8,6),new THREE.MeshBasicMaterial({color:0xff8a2b,transparent:true,opacity:0})); scene.add(m); trailMeshes.push(m); }
 
@@ -1190,9 +1228,11 @@ function drawPlayer(p,P){
   P.racket.position.copy(V(p.hand.x,p.hand.y,p.hand.z));
   const since=now-p.swingT, tilt=since<.32?(p.swingTop>=0?-.5:.6):(-.15);
   P.racket.rotation.set(0,0,0);
-  P.racket.rotateY(yaw+Math.PI+(p.face<0?-p.ang:p.ang)+(p.stance==='back'?Math.PI:0));
+  // フォアは構えている間、面を斜めにして相手への向きに少し沿わせる。当てる瞬間は正面へ
+  const open=p.stance==='fore'?-.75*(since<.32?Math.min(1,.2+since/.32):1):0;
+  P.racket.rotateY(yaw+Math.PI+(p.face<0?-p.ang:p.ang)+(p.stance==='back'?Math.PI:0)+open);
   P.racket.rotateX(p.stance==='back'?-tilt:tilt);
-  P.racket.rotateZ(p.stance==='fore'?-.5:.5);
+  P.racket.rotateZ(p.stance==='fore'?1.0:.5);
 }
 
 /* ---------------- カメラ ---------------- */
@@ -1349,13 +1389,21 @@ function render(dt){
   if(landRing.visible){ landRing.position.copy(V(landPt.x,landPt.y,0)); landRing.position.y+=.002; }
   // 打点マーカー：どこで当たるか（色=フォア赤/バック白、届かないと灰色）と、縮む輪でいつ当たるか
   hitMark.visible=hitTime.visible=pushMark.visible=false;
+  reachBar.visible=split()&&(S.phase==='play'||S.phase==='serve');
+  if(reachBar.visible){
+    reachBar.position.copy(V(me.x+(REACH.fore[1]+REACH.back[0])/2,me.y-PLANE,0));
+    reachBar.material.color.set(0xffffff); reachBar.material.opacity=.28;
+  }
   if(S.phase==='play'&&R.hitter==='cpu'){
     let c=contactPoint(me);
     if(c){
       // 自分で読む設定：弾むまで輪は「いまの球の左右位置」に出る
       if(CFG.read!=='auto'&&R.bOpp===0) c={x:ball.x,y:c.y,z:c.z,t:c.t};
       const st=stanceFor(me,c.x), ok=reachable(me,c.x,c.z);
-      const col=ok?(st==='fore'?0xe65a4a:0xe9edf0):0x6b7178;
+      const high=c.z>=SMASH_Z;                        // 叩ける高さは黄色
+      const col=ok?(high?0xffd23a:st==='fore'?0xe65a4a:0xe9edf0):0x6b7178;
+      const inReach=rightOf(me,c.x)>=REACH.back[0]&&rightOf(me,c.x)<=REACH.fore[1];
+      reachBar.material.color.set(inReach?0x4fd1a5:0xff8a2b); reachBar.material.opacity=.8;
       const ttc=c.t-(now-pathT0);
       hitMark.visible=hitTime.visible=true;
       hitMark.material.color.set(col); hitTime.material.color.set(col);
@@ -1396,7 +1444,7 @@ function render(dt){
       const st=stanceFor(me,c.x), ok=reachable(me,c.x,c.z);
       ui.next.innerHTML='';
       const b=document.createElement('b'); const T3='弱中強'; b.textContent=(st==='fore'?'フォア':'バック')+'・'+RUB[me.rub[st]].n+(me.rub[st]==='ura'&&(me.ura.bo!==1||me.ura.sp!==1)?'（弾'+T3[me.ura.bo]+'・回'+T3[me.ura.sp]+'）':'');
-      ui.next.append('次：',b,ok?'':'（届かない）',noPush?'（ツッツキ不可）':'');
+      ui.next.append('次：',b,ok?(c.z>=SMASH_Z?'（スマッシュできる）':''):'（届かない）',noPush?'（ツッツキ不可）':'');
     }
   }else if(S.phase!=='play') ui.next.textContent='';
   if(CFG.ctrl==='easy'&&S.phase==='play'&&R.hitter==='cpu'){
@@ -1411,7 +1459,7 @@ function render(dt){
 let autoX=230;
 function autoAssist(dt){
   if(freeMove()){
-    // 得点の後と自分のサーブは定位置から。それ以外は、自分が置いた所から勝手には動かない
+    // 得点の後は定位置から。それ以外は、自分が置いた所から勝手には動かない
     if(!canSlide()){ foot.x=foot.y=null; tgt.x=230; tgt.y=800; }
     else{
       const kx=(keys.d?1:0)-(keys.a?1:0), ky=(keys.s?1:0)-(keys.w?1:0);
@@ -1422,7 +1470,7 @@ function autoAssist(dt){
   }
   // 次の打球になったら自動に戻す（指を置いて動かしている間はそのまま）
   if(foot.shot!==R.t0){ foot.shot=R.t0; if(!holding()) foot.x=null; }
-  if(S.phase!=='play'&&!holding()) foot.x=null;
+  if(!canSlide()&&!holding()) foot.x=null;
   const kd=(keys.d?1:0)-(keys.a?1:0); if(kd&&S.phase==='play') slide(kd*520*dt);
   if(CFG.ctrl==='easy'){
     let tx=230, ty=800;
@@ -1437,7 +1485,7 @@ function autoAssist(dt){
         if(q.b){ if(q.y>NET_Y) seen=true; continue; }
         if(seen&&path[i-1].z>q.z){ apex=path[i-1]; break; }
       }
-      ty=apex?clamp(apex.y+PLANE+LEAN*.55,me.ylo,me.yhi):me.y;
+      ty=apex?clamp(apex.y+PLANE+LEAN*.55,me.ylo,860):me.y;
       const c=contactPoint(me,ty);
       if(SW.armed&&SW.armed.push&&now-SW.armed.t<=EARLY_MAX) ty=me.ylo;
       if(c){

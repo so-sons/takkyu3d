@@ -240,13 +240,14 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
         <div class="seg" data-key="angMode"><button type="button" data-val="auto">自動</button><button type="button" data-val="manual">手動</button></div>
       </div>
       <div>
-        <h3>左右の移動</h3>
-        <div class="seg" data-key="read"><button type="button" data-val="self">自分で動かす</button><button type="button" data-val="auto">おまかせ</button></div>
+        <h3>移動</h3>
+        <div class="seg" data-key="read"><button type="button" data-val="free">全部自分で</button><button type="button" data-val="self">左右だけ自分で</button><button type="button" data-val="auto">おまかせ</button></div>
       </div>
     </div>
     <dl class="desc">
       <dt>かんたん</dt><dd>指で打つ瞬間と打ち方を決めます。上へはじくとドライブ、下へはじくとカット、横で横回転、斜め下で流し、素早いタップでツッツキ。縮む輪が重なる瞬間にはじくとジャスト。早いとフォアは左へ・バックは右へ、遅いとその逆へそれ、球威も落ちます。</dd>
-      <dt>自分で動かす</dt><dd>画面の左半分をすべらせて、左右の位置を自分で合わせます（右半分が打つ操作）。はじかなくても、ラケットが届けば当たって返ります（ブロック）。ただし強い下回転は、当てるだけだとネットにかかります。打った後は中央へ戻ります。</dd>
+      <dt>全部自分で</dt><dd>左の親指を上下左右にすべらせて、前後左右とも自分で動きます。打った後も中央へ戻らず、置いた所に残ります。短い球には前へ出てください（指を上へ）。得点の後は定位置に戻ります。</dd>
+      <dt>左右だけ自分で</dt><dd>左右は自分で合わせます。前後は自動で、打った後は中央へ戻ります。どちらの設定でも、はじかなくてもラケットが届けば当たって返ります（ブロック）。強い下回転は、当てるだけだとネットにかかります。</dd>
       <dt>おまかせ</dt><dd>体は自動で球の所へ動きます。はじかないと空振りです。</dd>
       <dt>マニュアル</dt><dd>ドラッグで体を動かし、当たる瞬間の動きがそのまま振りになります。</dd>
       <dt>角度 自動</dt><dd>横回転に合わせてラケットの角度を自動で直します。手動にすると、自分でゲージの黄色い目盛りに合わせます。</dd>
@@ -301,7 +302,7 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
 <div class="judge" id="judge" aria-live="polite"></div>
 
 <div class="zones on" id="zones" aria-hidden="true">
-  <div class="zone move">◀ 左親指：移動 ▶</div>
+  <div class="zone move" id="moveLabel">◀ 左親指：移動 ▶</div>
   <div class="zone hit"><b>右親指：はじく／タップ</b><span>左へ</span><span>中央</span><span>右へ</span></div>
   <div id="thumb"></div>
 </div>
@@ -531,7 +532,7 @@ function sideDeviation(p,st,inSide){
 }
 function idealAngle(){
   if(S.phase!=='play'||R.hitter!=='cpu') return null;
-  if(CFG.read==='self'&&R.bOpp===0) return null;   // 弾むまでは角度の答えも出さない
+  if(CFG.read!=='auto'&&R.bOpp===0) return null;   // 弾むまでは角度の答えも出さない
   const inSide=R.bOpp>0?ball.side:ball.side*.55;
   if(Math.abs(inSide)<.06) return null;
   const c=contactPoint(me);
@@ -778,6 +779,7 @@ function switchServe(){
 }
 function toServe(){
   S.phase='serve'; S.rally=0; trail.length=0; path.length=0; landPt=null;
+  foot.x=foot.y=null; if(freeMove()){ tgt.x=230; tgt.y=800; }
   R={hitter:null,bOwn:0,bOpp:0,serve:false,tried:{me:false,cpu:false}};
   Object.assign(ball,{vx:0,vy:0,vz:0,top:0,side:0,pend:0});
   if(S.server==='me') message('あなたのサーブ','下にはじく：短い下回転\n上にはじく：長い上回転\n横にはじく：横回転','タップ / スペースで回転なし',true);
@@ -893,7 +895,9 @@ function swingLabel(vx,vy){
   return top>0?'上回転（ドライブ）':sd>-top*.35?'流し':'カット';
 }
 // 左半分＝移動、右半分＝打つ（「自分で読む」の時）
-const split=()=>CFG.ctrl==='easy'&&CFG.read==='self';
+const split=()=>CFG.ctrl==='easy'&&CFG.read!=='auto';
+// 全部自分で：前後左右とも置いた所に残る（打った後も中央へ戻らない）
+const freeMove=()=>CFG.ctrl==='easy'&&CFG.read==='free';
 const MOVE_GAIN=2.3;                      // 指 1px で体が動く量
 const thumb=$('thumb');
 function feedSwipe(sw,dx,dy){
@@ -930,7 +934,7 @@ stage.addEventListener('pointermove',e=>{
     if(f.zone!=='move'){ feedSwipe(f.sw,dx,dy); return; }
     if(f.down&&e.pointerType!=='mouse') showThumb(f);
     // 左半分：左右にすべらせた分だけ体を動かす（触れただけの小さな揺れは無視）
-    if(f.down&&f.far>=4&&S.phase==='play'){ f.moving=true; slide(dx*MOVE_GAIN); }
+    if(f.down&&f.far>=4&&canSlide()){ f.moving=true; slide(dx*MOVE_GAIN,dy*MOVE_GAIN); }
     return;
   }
   const k=sens();
@@ -968,7 +972,7 @@ addEventListener('keydown',e=>{
   }
   if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','q','e'].includes(k)){ keys[k]=1; if(k.startsWith('Arrow')) e.preventDefault(); }
   if((k==='z'||k==='x'||k==='c')&&!e.repeat) armPush({z:90,x:230,c:370}[k],now);
-  if(k==='a'||k==='d') keys[k]=1;
+  if(k==='a'||k==='d'||k==='w'||k==='s') keys[k]=1;
   if(k===' '||k==='Spacebar'){ act(true); e.preventDefault(); }
   if(k==='Escape'&&ui.sheet.classList.contains('open')) closeSheet();
 });
@@ -994,11 +998,16 @@ function tapTarget(clientX){
 
 /* ---------------- 立ち位置（横）を自分で寄せる ----------------
    指で動かし始めたら、その球の左右位置は自分のもの（x が null の間は自動）。 */
-const foot={x:null,shot:null};
-function slide(du){ foot.x=clamp((foot.x??body.x)+du,-60,520); }
+const foot={x:null,y:null,shot:null};
+function slide(du,dv){
+  foot.x=clamp((foot.x??body.x)+du,-60,520);
+  if(freeMove()) foot.y=clamp((foot.y??body.y)+(dv||0),me.ylo,me.yhi);
+}
+// 全部自分で：相手のサーブ待ちからラリー中まで動ける（自分のサーブは定位置から）
+function canSlide(){ return S.phase==='play'||(freeMove()&&S.phase==='serve'&&S.server!=='me'); }
 function hitFinger(){ for(const f of fingers.values()) if(f.down&&f.zone!=='move') return true; return false; }
-function holding(){ if(keys.a||keys.d) return true; for(const f of fingers.values()) if(f.down&&f.moving) return true; return false; }
-function footManual(){ return CFG.ctrl==='easy'&&CFG.read==='self'&&S.phase==='play'&&foot.x!=null; }
+function holding(){ if(keys.a||keys.d||keys.w||keys.s) return true; for(const f of fingers.values()) if(f.down&&f.moving) return true; return false; }
+function footManual(){ return split()&&canSlide()&&foot.x!=null; }
 
 /* ---------------- 設定 ---------------- */
 const CFG={lv:'1',meFore:'ura',meBack:'ura',cpuFore:'ura',cpuBack:'ura',meBo:'1',meSp:'1',cpuBo:'1',cpuSp:'1',ctrl:'easy',angMode:'auto',read:'self'};
@@ -1010,14 +1019,16 @@ function applyCfg(){
   ui.ang.disabled=CFG.angMode==='auto';
   ui.ang.parentElement.classList.toggle('autoang',CFG.angMode==='auto');
   $('zones').classList.toggle('on',split());
+  $('moveLabel').textContent=freeMove()?'✥ 左親指：前後左右':'◀ 左親指：移動 ▶';
   document.querySelectorAll('.seg[data-key]').forEach(g=>{
     g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.val===CFG[g.dataset.key]?'true':'false'));
   });
   paintRackets();
 }
 document.querySelectorAll('.seg[data-key]').forEach(g=>{
-  g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ CFG[g.dataset.key]=b.dataset.val; applyCfg(); }));
+  g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ CFG[g.dataset.key]=b.dataset.val; applyCfg(); if(g.dataset.key==='read') try{ localStorage.setItem('tt-move',CFG.read); }catch(e){} }));
 });
+try{ const m=localStorage.getItem('tt-move'); if(['free','self','auto'].includes(m)) CFG.read=m; }catch(e){}
 function openSheet(){ ui.sheet.classList.add('open'); if(document.exitPointerLock&&document.pointerLockElement) document.exitPointerLock(); $('closeSet').focus({preventScroll:true}); ui.sheet.querySelector('.card').scrollTop=0; }
 function closeSheet(){ ui.sheet.classList.remove('open'); }
 $('openSet').addEventListener('click',openSheet);
@@ -1334,7 +1345,7 @@ function render(dt){
     spinRing.scale.setScalar(1+amt*.5);
   }
   // 落下予測（相手の打球だけ）
-  landRing.visible=!!(landPt&&S.phase==='play'&&R.hitter==='cpu'&&R.bOpp===0&&inTable(landPt.x,landPt.y)&&!(CFG.read==='self'&&Math.abs(ball.side)>.12));
+  landRing.visible=!!(landPt&&S.phase==='play'&&R.hitter==='cpu'&&R.bOpp===0&&inTable(landPt.x,landPt.y)&&!(CFG.read!=='auto'&&Math.abs(ball.side)>.12));
   if(landRing.visible){ landRing.position.copy(V(landPt.x,landPt.y,0)); landRing.position.y+=.002; }
   // 打点マーカー：どこで当たるか（色=フォア赤/バック白、届かないと灰色）と、縮む輪でいつ当たるか
   hitMark.visible=hitTime.visible=pushMark.visible=false;
@@ -1342,7 +1353,7 @@ function render(dt){
     let c=contactPoint(me);
     if(c){
       // 自分で読む設定：弾むまで輪は「いまの球の左右位置」に出る
-      if(CFG.read==='self'&&R.bOpp===0) c={x:ball.x,y:c.y,z:c.z,t:c.t};
+      if(CFG.read!=='auto'&&R.bOpp===0) c={x:ball.x,y:c.y,z:c.z,t:c.t};
       const st=stanceFor(me,c.x), ok=reachable(me,c.x,c.z);
       const col=ok?(st==='fore'?0xe65a4a:0xe9edf0):0x6b7178;
       const ttc=c.t-(now-pathT0);
@@ -1356,7 +1367,7 @@ function render(dt){
       const q=pushPoint(me);
       if(q){
         pushMark.visible=true;
-        pushMark.position.copy(V(CFG.read==='self'&&R.bOpp===0?ball.x:q.x,q.y,q.z));
+        pushMark.position.copy(V(CFG.read!=='auto'&&R.bOpp===0?ball.x:q.x,q.y,q.z));
         pushMark.quaternion.copy(camera.quaternion);
         pushMark.scale.setScalar(1+clamp(q.t-(now-pathT0),0,1)*2);
       }
@@ -1381,7 +1392,7 @@ function render(dt){
     let c=contactPoint(me);
     if(c){
       const noPush=!pushPoint(me);
-      if(CFG.read==='self'&&R.bOpp===0) c={x:ball.x,y:c.y,z:c.z,t:c.t};
+      if(CFG.read!=='auto'&&R.bOpp===0) c={x:ball.x,y:c.y,z:c.z,t:c.t};
       const st=stanceFor(me,c.x), ok=reachable(me,c.x,c.z);
       ui.next.innerHTML='';
       const b=document.createElement('b'); const T3='弱中強'; b.textContent=(st==='fore'?'フォア':'バック')+'・'+RUB[me.rub[st]].n+(me.rub[st]==='ura'&&(me.ura.bo!==1||me.ura.sp!==1)?'（弾'+T3[me.ura.bo]+'・回'+T3[me.ura.sp]+'）':'');
@@ -1399,6 +1410,16 @@ function render(dt){
 /* ---------------- かんたん操作：体の自動移動・角度の自動調整 ---------------- */
 let autoX=230;
 function autoAssist(dt){
+  if(freeMove()){
+    // 得点の後と自分のサーブは定位置から。それ以外は、自分が置いた所から勝手には動かない
+    if(!canSlide()){ foot.x=foot.y=null; tgt.x=230; tgt.y=800; }
+    else{
+      const kx=(keys.d?1:0)-(keys.a?1:0), ky=(keys.s?1:0)-(keys.w?1:0);
+      if(kx||ky) slide(kx*520*dt,ky*360*dt);
+      if(foot.x!=null){ tgt.x=foot.x; tgt.y=foot.y??tgt.y; }
+    }
+    return angAssist(dt);
+  }
   // 次の打球になったら自動に戻す（指を置いて動かしている間はそのまま）
   if(foot.shot!==R.t0){ foot.shot=R.t0; if(!holding()) foot.x=null; }
   if(S.phase!=='play'&&!holding()) foot.x=null;
@@ -1406,7 +1427,7 @@ function autoAssist(dt){
   if(CFG.ctrl==='easy'){
     let tx=230, ty=800;
     // 相手が打った直後は反応できない：それまでの目標（中央へ戻る）を続ける
-    const self=CFG.read==='self';
+    const self=CFG.read!=='auto';
     if(S.phase==='play'&&R.hitter==='cpu'&&now-(R.t0||0)<FOOT.react){ if(footManual()) tgt.x=foot.x; return angAssist(dt); }
     if(S.phase==='play'&&R.hitter==='cpu'&&path.length){
       // 自陣で弾んだ後の頂点が、身を乗り出せる範囲の真ん中に来る位置へ

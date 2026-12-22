@@ -312,6 +312,8 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
 <div class="err" id="err">3D表示を読み込めませんでした。通信状態を確認して、ページを開き直してください。</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="net.js"></script>
 <script>
 (function(){
 if(!window.THREE){ document.getElementById('err').style.display='flex'; return; }
@@ -1525,7 +1527,7 @@ const MP=(function(){
   function readOpp(pr){
     const q=pr.presence;
     M.oppNick=clean(q.nick)||'相手';
-    if(q.rub&&RUB[q.rub.fore]&&RUB[q.rub.back]&&(cpu.rub.fore!==q.rub.fore||cpu.rub.back!==q.rub.back)){
+    if(q.rub&&Object.keys(RUB).includes(q.rub.fore)&&Object.keys(RUB).includes(q.rub.back)&&(cpu.rub.fore!==q.rub.fore||cpu.rub.back!==q.rub.back)){
       cpu.rub.fore=q.rub.fore; cpu.rub.back=q.rub.back; paintRackets();
     }
     if(q.rub){ const bo=+q.rub.bo, sp=+q.rub.sp; if(bo>=0&&bo<=2) cpu.ura.bo=bo|0; if(sp>=0&&sp<=2) cpu.ura.sp=sp|0; }
@@ -1575,6 +1577,7 @@ const MP=(function(){
     const op=oppPeer();
     if(op){
       M.lastOppSeen=t;
+      if(M.oppPeer&&op.peer!==M.oppPeer) M.seenShot=M.seenJudge=0;
       if(!M.on){ M.on=true; M.oppPeer=op.peer; readOpp(op); if(M.lobby) M.lobby.presence({open:null}).catch(()=>{}); status('対戦相手が入りました。試合開始！'); uiState(); startMatch(); closeSheetSafe(); return; }
       if(op.peer!==M.oppPeer){ M.oppPeer=op.peer; }
       readOpp(op);
@@ -1591,7 +1594,8 @@ const MP=(function(){
     M.nick=clean(ux.nick.value)||'プレイヤー';
     status('部屋 '+code+' に入っています…');
     try{
-      const nr=await M.room.join('tt-'+code);
+      // 公開ページの通信は、部屋を作る側か入る側かを知る必要がある
+      const nr=M.room===window.publicRoom?await M.room.join('tt-'+code,role):await M.room.join('tt-'+code);
       // 参加する側：すでに2人いる部屋には入らない
       if(role==='guest'){
         await new Promise(r=>setTimeout(r,1200));
@@ -1599,7 +1603,7 @@ const MP=(function(){
         const host=nr.peers().some(p=>!p.sameTab&&p.presence&&p.presence.role==='host');
         if(taken||!host){ await nr.leave(); status(taken?'その部屋は満員です。':'部屋 '+code+' が見つかりません。番号を確かめてください。'); return; }
       }
-      M.nr=nr; M.role=role; M.code=code; M.on=false;
+      M.nr=nr; M.role=role; M.code=code; M.on=false; M.oppPeer=null;
       M.shotN=M.judgeN=0; M.seenShot=M.seenJudge=M.seenGame=0; M.gameN=0;
       // 自分より前の連番を「見た」ことにする（古い打球・判定を拾わない）
       nr.peers().forEach(p=>{ const q=p.presence||{}; if(!p.sameTab){ if(q.shot) M.seenShot=Math.max(M.seenShot,q.shot.n|0); if(q.judge) M.seenJudge=Math.max(M.seenJudge,q.judge.n|0); if(q.game) M.seenGame=Math.max(M.seenGame,q.game.n|0); } });
@@ -1608,7 +1612,7 @@ const MP=(function(){
       if(role==='host'){ status('部屋番号を相手に伝えてください。相手が入ると試合が始まります。'); if(M.lobby) M.lobby.presence({open:code,nick:M.nick}).catch(()=>{}); }
       else status('ホストを待っています…');
       uiState();
-    }catch(e){ status('部屋に入れませんでした。少し待ってからもう一度試してください。'); }
+    }catch(e){ status(e&&e.ttMessage||'部屋に入れませんでした。少し待ってからもう一度試してください。'); }
   }
   async function leave(){
     if(M.lobby) M.lobby.presence({open:null}).catch(()=>{});
@@ -1639,7 +1643,8 @@ const MP=(function(){
   M.init=async function(){
     let room=null;
     try{ room=window.claude&&window.claude.use?await window.claude.use('room'):null; }catch(e){ room=null; }
-    if(!room){ M.unavailable=true; status('このページでは対戦機能は使えません。コンピュータ戦で遊べます。'); uiState(); return; }
+    if(!room) room=window.publicRoom||null;
+    if(!room){ M.unavailable=true; status('このページでは対戦機能を読み込めませんでした。開き直してください。'); uiState(); return; }
     M.room=room; M.lobby=room;
     room.onPeers(ch=>renderOpen(ch.peers),()=>{ status('対戦機能に接続できませんでした。'); });
     status('「部屋を作る」か、相手の部屋番号を入れて参加してください。');

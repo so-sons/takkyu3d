@@ -251,8 +251,8 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
     <dl class="desc">
       <dt>かんたん</dt><dd>指で打つ瞬間と打ち方を決めます。上へはじくとドライブ、下へはじくとカット、横で横回転、斜め下で流し、素早いタップでツッツキ。縮む輪が重なる瞬間にはじくとジャスト。早いとフォアは左へ・バックは右へ、遅いとその逆へそれ、球威も落ちます。高い球（輪が黄色）は、上へはじくとスマッシュになります。足元の帯は届く範囲で、緑なら次の球に届きます。</dd>
       <dt>全部自分で</dt><dd>左の親指を上下左右にすべらせて、前後左右とも自分で動きます。打った後も中央へ戻らず、置いた所に残ります。大きく後ろへ下がって当てるだけにすると、高く上がるロビングになります。短い球には前へ出てください（指を上へ）。得点の後は定位置に戻ります。</dd>
-      <dt>左右だけ自分で</dt><dd>左右は自分で合わせます。前後は自動で、打った後は中央へ戻ります。どちらの設定でも、はじかなくてもラケットが届けば当たって返ります（ブロック）。強い下回転は、当てるだけだとネットにかかります。</dd>
-      <dt>おまかせ</dt><dd>体は自動で球の所へ動きます。はじかないと空振りです。</dd>
+      <dt>左右だけ自分で</dt><dd>左右は自分で合わせます。前後は自動で、打った後は中央へ戻ります。どちらの設定でも、はじかなくてもラケットが届けば当たって返ります（ブロック）。強い下回転は、当てるだけだとネットにかかります。速い球や回転の強い球を当てるだけで返すと、浮いたりそれたりします。甘い球は相手が強く打ってきます。</dd>
+      <dt>おまかせ</dt><dd>体は自動で球の所へ動きます。はじかないと空振りです。ただし相手のサーブを受ける時だけは、回転を読んで左の親指で自分で動きます。</dd>
       <dt>マニュアル</dt><dd>ドラッグで体を動かし、当たる瞬間の動きがそのまま振りになります。</dd>
       <dt>角度 自動</dt><dd>横回転に合わせてラケットの角度を自動で直します。手動にすると、自分でゲージの黄色い目盛りに合わせます。</dd>
     </dl>
@@ -430,7 +430,7 @@ function wake(){ if(audio)return; try{const C=window.AudioContext||window.webkit
    物理（2D版から移植）
    ================================================================ */
 // 下回転は少し浮いて伸びるが、ふわふわ遅くはしない
-function azOf(top){ return top>=0?clamp(-(G+top*MAG_T),-4200,-520):clamp(-(G+top*MAG_T*.4),-1500,-900); }
+function azOf(top){ return top>=0?clamp(-(G+top*MAG_T*.6),-4200,-520):clamp(-(G+top*MAG_T*.4),-1500,-900); }
 function solve(x0,y0,z0,tx,ty,top,side,spd){
   const dx=tx-x0, dy=ty-y0, d=Math.hypot(dx,dy), az=azOf(top);
   let t=(.42+d/1250)/(spd||1);
@@ -445,7 +445,7 @@ function solve(x0,y0,z0,tx,ty,top,side,spd){
 }
 function bounceVel(b){
   b.vz=-b.vz*REST*(1-(b.top<0?.16:.32)*clamp(b.top,-1,1));
-  b.vy*=(1+(b.top<0?.18:.4)*b.top); b.vx*=(1+.12*b.top);      // 下回転の弾んだ後の失速は控えめ
+  b.vy*=(1+(b.top<0?.18:.25)*b.top); b.vx*=(1+.12*b.top);      // 下回転の弾んだ後の失速は控えめ
   b.vx+=b.side*260;
   b.top*=.62; b.side*=.55;
 }
@@ -537,7 +537,7 @@ function sideDeviation(p,st,inSide){
 }
 function idealAngle(){
   if(S.phase!=='play'||R.hitter!=='cpu') return null;
-  if(CFG.read!=='auto'&&R.bOpp===0) return null;   // 弾むまでは角度の答えも出さない
+  if(selfRead()&&R.bOpp===0) return null;   // 弾むまでは角度の答えも出さない
   const inSide=R.bOpp>0?ball.side:ball.side*.55;
   if(Math.abs(inSide)<.06) return null;
   const c=contactPoint(me);
@@ -568,7 +568,7 @@ function incomingSpin(rb,inTop,ownTop,pw,ty,dir,react,stroke){
   const b=-inTop;
   const need=clamp(b*1.6,0,1.15);                        // 持ち上げに必要な振り上げ
   // ツッツキは持ち上げ不要。カットは少し落ちる。ドライブは振り上げの不足分だけ落ちる
-  const short=stroke==='push'?0:(stroke==='block'?Math.max(0,need-.56):stroke==='lob'?Math.max(0,need-.7):stroke==='smash'?Math.max(0,need-.8)*.4:stroke==='cut'?Math.max(0,need-.45)*.8:Math.max(0,need-Math.max(0,ownTop)))*rb.bsp;
+  const short=stroke==='push'?0:(stroke==='block'?Math.max(0,need-.56):stroke==='lob'?Math.max(0,need-.7):stroke==='smash'?Math.max(0,need-.8)*.4:stroke==='cut'?Math.max(0,need-.45)*.8:Math.max(0,need-Math.max(0,ownTop)-.17))*rb.bsp;
   const k=rb.bsp*react;
   return {
     ty:ty+(stroke==='push'?dir*b*60*k:0) - dir*short*200,
@@ -580,7 +580,8 @@ function incomingSpin(rb,inTop,ownTop,pw,ty,dir,react,stroke){
 /* ---------------- 打球 ---------------- */
 function strike(p,block){
   const isMe=p===me, dir=isMe?-1:1, st=stanceFor(p,ball.x), rb=rubOf(p,st);
-  const inTop=ball.top, inSide=ball.side, cap=rb.cap;
+  const inTop=ball.top, inSide=ball.side, cap=rb.cap, inSpeed=Math.hypot(ball.vx,ball.vy);
+  let attack=false;
   let top,side,pw,tx,ty,lift,short=0,pop=0,push=false,stroke='drive',kind='';
   if(isMe){
     // タップ（ツッツキ）の予約があれば最優先。台の外の球はツッツけない
@@ -646,9 +647,12 @@ function strike(p,block){
     // 浮いた球（チャンスボール）は強打
     if(ball.z>75){ pw=Math.min(1,lv.pw[1]+.2); ownTop=.5+Math.random()*.4; }
     stroke='drive';
+    // 当てるだけの返球や浮いた球は、強く打って逆を突く
+    attack=!R.forcePush&&(R.weak||ball.z>78)&&Math.random()<[.45,.7,.9][S.lv];
+    if(attack) pw=Math.min(1,lv.pw[1]+.2);
     if(R.forcePush){ stroke='push'; ownTop=-.65; }
     // 速い上回転には、ときどきカットブロック
-    if(inTop>.4&&ball.z<=75&&Math.random()<.18){ stroke='cut'; ownTop=-.5; pw=.2+Math.random()*.25; }
+    if(!attack&&inTop>.4&&ball.z<=75&&Math.random()<.18){ stroke='cut'; ownTop=-.5; pw=.2+Math.random()*.25; }
     push=stroke==='push';
     if(stroke==='drive'&&ball.z>=CPU_SMASH_Z&&Math.random()<[.5,.75,.9][S.lv]) stroke='smash';
     if(stroke==='smash'){
@@ -667,19 +671,32 @@ function strike(p,block){
     }
     side=clamp((Math.random()-.5)*1.3*rb.gen*(push?.5:1)-rb.rev*.7*inSide,-1,1);
     tx=clamp(T.x0+30+Math.random()*(T.x1-T.x0-60)+side*50,T.x0+16,T.x1-16);
+    if(attack){ side*=.3; tx=me.x<230?T.x1-35-Math.random()*70:T.x0+35+Math.random()*70; }
     ({ty,lift}=incomingSpin(rb,inTop,ownTop,pw,ty,dir,1-read*.6,stroke));
     if(push&&ball.z>95){ const hp=Math.min(1,(ball.z-95)/60)*(1-lv.react*.5); lift+=hp*260; ty+=dir*hp*120; }
     if(rb.ctl>1){ tx+=(Math.random()*2-1)*22*(rb.ctl-1); ty+=(Math.random()*2-1)*28*(rb.ctl-1)*pw; }
     tx+=sideDeviation(p,st,inSide)*(1-read*.85);
   }
   // スマッシュは打点が高いほど速い。相手のスマッシュは少し遅め（返す余地を残す）
-  const smashSpd=stroke!=='smash'?0:isMe?2.25+pw*.35+clamp((ball.z-SMASH_Z)/100,0,.4):[1.6,1.85,2.1][S.lv];
-  const spd=(push?1.22+pw*.3:stroke==='cut'?.68+pw*.35:stroke==='block'?1.35:stroke==='lob'?.92:stroke==='smash'?smashSpd:.85+pw*.45)*rb.spd;
+  const smashSpd=stroke!=='smash'?0:isMe?2.25+pw*.35+clamp((ball.z-SMASH_Z)/100,0,.4):[2,2.25,2.55][S.lv];
+  const spd=(push?1.22+pw*.3:stroke==='cut'?.68+pw*.35:stroke==='block'?1.35:stroke==='lob'?.92:stroke==='smash'?smashSpd:
+    // ドライブは低く速く。横回転が主の打ち方は、曲がりが見えるように少し遅め
+    Math.abs(side)>Math.abs(top)*1.2?1.1+pw*.45:isMe?1.55+pw*.55:[1.3,1.48,1.66][S.lv]+pw*.35)*rb.spd*(attack?1.12:1);
   tx=clamp(tx,T.x0-50,T.x1+50);
   const sol=solve(ball.x,ball.y,ball.z,tx,ty,top,side,spd);
+  // 持ち上げ不足や浮きの効き方は、球がネットに届くまでの時間に合わせる（速い球でも結果が変わらないように）
+  const tn=Math.max(.05,(NET_Y-ball.y)/sol.vy);
+  lift*=lift<0?clamp(.5/tn,1,2.2):clamp(tn/.5,.35,1);
+  // 当てるだけは、速い球や回転の強い球ほど浮いたり、それたりする
+  if(block){
+    const u=clamp((inSpeed-850)/1300+Math.max(0,Math.abs(inTop)-.35)*.6+Math.max(0,Math.abs(inSide)-.3)*.6,0,1)*(stroke==='lob'?.5:1);
+    const up=u*Math.random();
+    sol.vx+=(Math.random()*2-1)*u*170; lift+=up*240;
+    if(up>.3){ pop=up; if(!(short>.08)) flash('ブロックが浮いた','#e8c04a'); }
+  }
   sol.vz+=lift;
   Object.assign(ball,{vx:sol.vx,vy:sol.vy,vz:sol.vz,top:top,side:side,pend:0});
-  R={hitter:p.id,bOwn:0,bOpp:0,serve:false,tried:{me:false,cpu:false},t0:now};
+  R={hitter:p.id,bOwn:0,bOpp:0,serve:false,tried:{me:false,cpu:false},t0:now,weak:isMe&&(!!block||pop>.3)};
   p.stance=st; p.swingT=now; p.swingTop=top;
   S.rally++; paintUI();
   if(isMe) showStroke(st,top,side,rb.rev>0&&(Math.abs(inTop)>.12||Math.abs(inSide)>.12));
@@ -811,7 +828,7 @@ function toServe(){
   R={hitter:null,bOwn:0,bOpp:0,serve:false,tried:{me:false,cpu:false}};
   Object.assign(ball,{vx:0,vy:0,vz:0,top:0,side:0,pend:0});
   if(S.server==='me') message('あなたのサーブ','下にはじく：短い下回転\n上にはじく：長い上回転\n横にはじく：横回転'+(split()?'\n左の親指：サーブの位置を移動':''),'タップ / スペースで回転なし',true);
-  else{ message('相手のサーブ','','',true); if(!MP.on) setTimeout(()=>{ if(S.phase==='serve'&&S.server==='cpu'&&!MP.on) serveLaunch(); },1000); }
+  else{ message('相手のサーブ',split()?'左の親指：回転を読んで移動':'','',true); if(!MP.on) setTimeout(()=>{ if(S.phase==='serve'&&S.server==='cpu'&&!MP.on) serveLaunch(); },1000); }
   paintUI();
 }
 function newGame(){
@@ -923,7 +940,9 @@ function swingLabel(vx,vy){
   return top>0?'上回転（ドライブ）':sd>-top*.35?'流し':'カット';
 }
 // 左半分＝移動、右半分＝打つ（「自分で読む」の時）
-const split=()=>CFG.ctrl==='easy'&&CFG.read!=='auto';
+const receiving=()=>CFG.ctrl==='easy'&&((S.phase==='serve'&&S.server!=='me')||(S.phase==='play'&&R.serve&&R.hitter==='cpu'));
+const selfRead=()=>CFG.read!=='auto'||receiving();   // 回転を自分で読む場面
+const split=()=>CFG.ctrl==='easy'&&selfRead();
 // 全部自分で：前後左右とも置いた所に残る（打った後も中央へ戻らない）
 const freeMove=()=>CFG.ctrl==='easy'&&CFG.read==='free';
 const moveGain=()=>[1.7,2.3,3.1][+CFG.gain]||2.3;   // 指 1px で体が動く量
@@ -1033,8 +1052,8 @@ function slide(du,dv){
   foot.x=clamp((foot.x??body.x)+du,-60,520);
   if(freeMove()) foot.y=clamp((foot.y??body.y)+(dv||0),me.ylo,S.phase==='serve'&&S.server==='me'?850:me.yhi);
 }
-// 自分のサーブは打つ位置を選べる。「全部自分で」は相手のサーブ待ちも動ける
-function canSlide(){ return S.phase==='play'||(S.phase==='serve'&&(S.server==='me'?split():freeMove())); }
+// 自分のサーブは打つ位置を選べる。相手のサーブ待ちも動ける
+function canSlide(){ return S.phase==='play'||(S.phase==='serve'&&split()); }
 function hitFinger(){ for(const f of fingers.values()) if(f.down&&f.zone!=='move') return true; return false; }
 function holding(){ if(keys.a||keys.d||keys.w||keys.s) return true; for(const f of fingers.values()) if(f.down&&f.moving) return true; return false; }
 function footManual(){ return split()&&canSlide()&&foot.x!=null; }
@@ -1346,7 +1365,8 @@ function step(dt){
       const a=SW.armed&&!SW.armed.push&&now-SW.armed.t<=EARLY_MAX?SW.armed:null;
       if(a&&reach){ me.timing=a.t>=R.wait?(a.t-R.wait):-(R.wait-a.t); strike(p); continue; }
       // 振らなくても、ラケットが届いていれば当たって返る（右の指が触れている間は、はじくのを待つ）
-      if(split()&&reach&&(now-R.wait>(hitFinger()?LATE_MAX:JUST)||!reachable(p,ball.x+ball.vx*.03,ball.z+ball.vz*.03))){ me.timing=0; strike(p,true); continue; }
+      // 速い球は、通り過ぎる距離でも区切る（ラケットのずっと後ろで当たらないように）
+      if(split()&&reach&&(now-R.wait>(hitFinger()?LATE_MAX:JUST)||aheadOf(p,ball.y)<-(hitFinger()?90:30)||!reachable(p,ball.x+ball.vx*.03,ball.z+ball.vz*.03))){ me.timing=0; strike(p,true); continue; }
       if(now-R.wait>LATE_MAX||(!reach&&aheadOf(p,ball.y)<0)){ R.tried.me=true; flash(reach?'振らなかった':'届かない','#cfd6dc'); }
       continue;
     }
@@ -1385,10 +1405,11 @@ function render(dt){
     spinRing.scale.setScalar(1+amt*.5);
   }
   // 落下予測（相手の打球だけ）
-  landRing.visible=!!(landPt&&S.phase==='play'&&R.hitter==='cpu'&&R.bOpp===0&&inTable(landPt.x,landPt.y)&&!(CFG.read!=='auto'&&Math.abs(ball.side)>.12));
+  landRing.visible=!!(landPt&&S.phase==='play'&&R.hitter==='cpu'&&R.bOpp===0&&inTable(landPt.x,landPt.y)&&!(selfRead()&&Math.abs(ball.side)>.12));
   if(landRing.visible){ landRing.position.copy(V(landPt.x,landPt.y,0)); landRing.position.y+=.002; }
   // 打点マーカー：どこで当たるか（色=フォア赤/バック白、届かないと灰色）と、縮む輪でいつ当たるか
   hitMark.visible=hitTime.visible=pushMark.visible=false;
+  $('zones').classList.toggle('on',split());
   reachBar.visible=split()&&(S.phase==='play'||S.phase==='serve');
   if(reachBar.visible){
     reachBar.position.copy(V(me.x+(REACH.fore[1]+REACH.back[0])/2,me.y-PLANE,0));
@@ -1398,7 +1419,7 @@ function render(dt){
     let c=contactPoint(me);
     if(c){
       // 自分で読む設定：弾むまで輪は「いまの球の左右位置」に出る
-      if(CFG.read!=='auto'&&R.bOpp===0) c={x:ball.x,y:c.y,z:c.z,t:c.t};
+      if(selfRead()&&R.bOpp===0) c={x:ball.x,y:c.y,z:c.z,t:c.t};
       const st=stanceFor(me,c.x), ok=reachable(me,c.x,c.z);
       const high=c.z>=SMASH_Z;                        // 叩ける高さは黄色
       const col=ok?(high?0xffd23a:st==='fore'?0xe65a4a:0xe9edf0):0x6b7178;
@@ -1415,7 +1436,7 @@ function render(dt){
       const q=pushPoint(me);
       if(q){
         pushMark.visible=true;
-        pushMark.position.copy(V(CFG.read!=='auto'&&R.bOpp===0?ball.x:q.x,q.y,q.z));
+        pushMark.position.copy(V(selfRead()&&R.bOpp===0?ball.x:q.x,q.y,q.z));
         pushMark.quaternion.copy(camera.quaternion);
         pushMark.scale.setScalar(1+clamp(q.t-(now-pathT0),0,1)*2);
       }
@@ -1440,7 +1461,7 @@ function render(dt){
     let c=contactPoint(me);
     if(c){
       const noPush=!pushPoint(me);
-      if(CFG.read!=='auto'&&R.bOpp===0) c={x:ball.x,y:c.y,z:c.z,t:c.t};
+      if(selfRead()&&R.bOpp===0) c={x:ball.x,y:c.y,z:c.z,t:c.t};
       const st=stanceFor(me,c.x), ok=reachable(me,c.x,c.z);
       ui.next.innerHTML='';
       const b=document.createElement('b'); const T3='弱中強'; b.textContent=(st==='fore'?'フォア':'バック')+'・'+RUB[me.rub[st]].n+(me.rub[st]==='ura'&&(me.ura.bo!==1||me.ura.sp!==1)?'（弾'+T3[me.ura.bo]+'・回'+T3[me.ura.sp]+'）':'');
@@ -1475,7 +1496,7 @@ function autoAssist(dt){
   if(CFG.ctrl==='easy'){
     let tx=230, ty=800;
     // 相手が打った直後は反応できない：それまでの目標（中央へ戻る）を続ける
-    const self=CFG.read!=='auto';
+    const self=selfRead();
     if(S.phase==='play'&&R.hitter==='cpu'&&now-(R.t0||0)<FOOT.react){ if(footManual()) tgt.x=foot.x; return angAssist(dt); }
     if(S.phase==='play'&&R.hitter==='cpu'&&path.length){
       // 自陣で弾んだ後の頂点が、身を乗り出せる範囲の真ん中に来る位置へ

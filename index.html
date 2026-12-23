@@ -124,7 +124,16 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
 @media (orientation:portrait){ .zone{bottom:128px;height:70px} }
 
 /* ---- 横持ち（スマホ） ---- */
+/* サーブの位置を選ぶボタン（自分のサーブの前だけ） */
+.servepos{position:fixed;left:50%;top:80px;transform:translateX(-50%);display:flex;align-items:center;gap:5px;z-index:5;
+  white-space:nowrap;background:rgba(12,14,18,.82);border:1px solid var(--rule);border-radius:999px;padding:4px 6px 4px 12px;font-size:11px;color:#cfd6dc}
+.servepos[hidden]{display:none}
+.servepos button{font:inherit;font-size:12px;font-weight:700;min-width:44px;min-height:34px;padding:0 8px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:inherit;cursor:pointer}
+.servepos button[aria-pressed="true"]{background:var(--ball);border-color:var(--ball);color:#1a1206}
 @media (orientation:landscape) and (max-height:560px){
+  .servepos{top:auto;bottom:10px;gap:3px;padding:3px 4px}
+  .servepos.high{bottom:48px}                 /* 角度を手動にした時は、ゲージの上に出す */
+  .servepos span{display:none}
   .hud.top{padding:6px max(12px,env(safe-area-inset-right)) 0}
   .rail.score{max-width:330px;padding:4px 12px;pointer-events:none}
   .side .pt{font-size:26px}
@@ -252,7 +261,7 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
       <dt>かんたん</dt><dd>指で打つ瞬間と打ち方を決めます。上へはじくとドライブ、下へはじくとカット、横で横回転、斜め下で流し、素早いタップでツッツキ。縮む輪が重なる瞬間にはじくとジャスト。早いとフォアは左へ・バックは右へ、遅いとその逆へそれ、球威も落ちます。高い球（輪が黄色）は、上へはじくとスマッシュになります。足元の帯は届く範囲で、緑なら次の球に届きます。</dd>
       <dt>全部自分で</dt><dd>左の親指を上下左右にすべらせて、前後左右とも自分で動きます。打った後も中央へ戻らず、置いた所に残ります。大きく後ろへ下がって当てるだけにすると、高く上がるロビングになります。短い球には前へ出てください（指を上へ）。得点の後は定位置に戻ります。</dd>
       <dt>左右だけ自分で</dt><dd>左右は自分で合わせます。前後は自動で、打った後は中央へ戻ります。どちらの設定でも、はじかなくてもラケットが届けば当たって返ります（ブロック）。強い下回転は、当てるだけだとネットにかかります。速い球や回転の強い球を当てるだけで返すと、浮いたりそれたりします。甘い球は相手が強く打ってきます。</dd>
-      <dt>おまかせ</dt><dd>体は自動で球の所へ動きます。はじかないと空振りです。ただし相手のサーブを受ける時だけは、回転を読んで左の親指で自分で動きます。</dd>
+      <dt>おまかせ</dt><dd>体は自動で球の所へ動き、何もしなくてもラケットが届けば返ります（ブロック）。はじくと回転を掛けて打てます。ただし相手のサーブを受ける時だけは、回転を読んで左の親指で自分で動きます。</dd>
       <dt>マニュアル</dt><dd>ドラッグで体を動かし、当たる瞬間の動きがそのまま振りになります。</dd>
       <dt>角度 自動</dt><dd>横回転に合わせてラケットの角度を自動で直します。手動にすると、自分でゲージの黄色い目盛りに合わせます。</dd>
     </dl>
@@ -304,6 +313,7 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
 </div>
 
 <div class="judge" id="judge" aria-live="polite"></div>
+<div class="servepos" id="servePos" hidden><span>出す位置</span><button type="button" data-x="10">左</button><button type="button" data-x="200">中央</button><button type="button" data-x="390">右</button></div>
 
 <div class="zones on" id="zones" aria-hidden="true">
   <div class="zone move" id="moveLabel">◀ 左親指：移動 ▶</div>
@@ -755,6 +765,7 @@ function serveLaunch(sw){
   const own=S.server, p=own==='me'?me:cpu, dir=p.face;
   if(own==='cpu') sw=cpuServeSwing();
   const spin=serveSpin(p,sw);
+  if(own==='me') servePref=clamp(p.x,-60,520);
   const x0=clamp(p.x+(p.face<0?30:-30),-40,500);   // 台の横からでも出せる
   const y0=own==='me'?Math.max(p.y-PLANE,T.y1+3):Math.min(p.y+PLANE,T.y0-3);
   const z0=70;
@@ -822,12 +833,29 @@ function switchServe(){
   const total=S.me+S.cpu, st=(S.me>=10&&S.cpu>=10)?1:2;
   if(total%st===0) S.server=S.server==='me'?'cpu':'me';
 }
+// サーブを出す位置。選んだ（すべらせた）位置は次のサーブでも使う
+let servePref=200;
+function standAt(x){
+  if(CFG.ctrl!=='easy') { tgt.x=x; return; }
+  foot.x=x; foot.y=800; foot.shot=undefined;
+  tgt.x=me.x=body.x=x; tgt.y=me.y=body.y=800; body.mx=body.my=0;
+}
+function markServePos(){
+  const x=foot.x??tgt.x;
+  document.querySelectorAll('#servePos button').forEach(b=>b.setAttribute('aria-pressed',Math.abs(x-b.dataset.x)<40?'true':'false'));
+}
+document.querySelectorAll('#servePos button').forEach(b=>b.addEventListener('click',()=>{
+  b.blur();
+  if(!serving()) return;
+  wake(); servePref=+b.dataset.x; standAt(servePref);
+}));
 function toServe(){
   S.phase='serve'; S.rally=0; trail.length=0; path.length=0; landPt=null;
   foot.x=foot.y=null; if(freeMove()){ tgt.x=230; tgt.y=800; }
+  if(S.server==='me') standAt(servePref);   // 前に選んだ位置から出す
   R={hitter:null,bOwn:0,bOpp:0,serve:false,tried:{me:false,cpu:false}};
   Object.assign(ball,{vx:0,vy:0,vz:0,top:0,side:0,pend:0});
-  if(S.server==='me') message('あなたのサーブ','下にはじく：短い下回転\n上にはじく：長い上回転\n横にはじく：横回転'+(split()?'\n左の親指：サーブの位置を移動':''),'タップ / スペースで回転なし',true);
+  if(S.server==='me') message('あなたのサーブ','下にはじく：短い下回転\n上にはじく：長い上回転\n横にはじく：横回転'+(split()?'\n出す位置：ボタンか左の親指':''),'タップ / スペースで回転なし',true);
   else{ message('相手のサーブ',split()?'左の親指：回転を読んで移動':'','',true); if(!MP.on) setTimeout(()=>{ if(S.phase==='serve'&&S.server==='cpu'&&!MP.on) serveLaunch(); },1000); }
   paintUI();
 }
@@ -942,7 +970,8 @@ function swingLabel(vx,vy){
 // 左半分＝移動、右半分＝打つ（「自分で読む」の時）
 const receiving=()=>CFG.ctrl==='easy'&&((S.phase==='serve'&&S.server!=='me')||(S.phase==='play'&&R.serve&&R.hitter==='cpu'));
 const selfRead=()=>CFG.read!=='auto'||receiving();   // 回転を自分で読む場面
-const split=()=>CFG.ctrl==='easy'&&selfRead();
+const serving=()=>S.phase==='serve'&&S.server==='me';
+const split=()=>CFG.ctrl==='easy'&&(selfRead()||serving());
 // 全部自分で：前後左右とも置いた所に残る（打った後も中央へ戻らない）
 const freeMove=()=>CFG.ctrl==='easy'&&CFG.read==='free';
 const moveGain=()=>[1.7,2.3,3.1][+CFG.gain]||2.3;   // 指 1px で体が動く量
@@ -1068,6 +1097,7 @@ function applyCfg(){
   if(!MP.on){ cpu.rub.fore=CFG.cpuFore; cpu.rub.back=CFG.cpuBack; cpu.ura.bo=+CFG.cpuBo||0; cpu.ura.sp=+CFG.cpuSp||0; }
   ui.ang.disabled=CFG.angMode==='auto';
   ui.ang.parentElement.classList.toggle('autoang',CFG.angMode==='auto');
+  $('servePos').classList.toggle('high',CFG.angMode!=='auto');
   $('zones').classList.toggle('on',split());
   $('moveLabel').textContent=freeMove()?'✥ 左親指：前後左右':'◀ 左親指：移動 ▶';
   document.querySelectorAll('.seg[data-key]').forEach(g=>{
@@ -1366,7 +1396,7 @@ function step(dt){
       if(a&&reach){ me.timing=a.t>=R.wait?(a.t-R.wait):-(R.wait-a.t); strike(p); continue; }
       // 振らなくても、ラケットが届いていれば当たって返る（右の指が触れている間は、はじくのを待つ）
       // 速い球は、通り過ぎる距離でも区切る（ラケットのずっと後ろで当たらないように）
-      if(split()&&reach&&(now-R.wait>(hitFinger()?LATE_MAX:JUST)||aheadOf(p,ball.y)<-(hitFinger()?90:30)||!reachable(p,ball.x+ball.vx*.03,ball.z+ball.vz*.03))){ me.timing=0; strike(p,true); continue; }
+      if(reach&&(now-R.wait>(hitFinger()?LATE_MAX:JUST)||aheadOf(p,ball.y)<-(hitFinger()?90:30)||!reachable(p,ball.x+ball.vx*.03,ball.z+ball.vz*.03))){ me.timing=0; strike(p,true); continue; }
       if(now-R.wait>LATE_MAX||(!reach&&aheadOf(p,ball.y)<0)){ R.tried.me=true; flash(reach?'振らなかった':'届かない','#cfd6dc'); }
       continue;
     }
@@ -1410,6 +1440,9 @@ function render(dt){
   // 打点マーカー：どこで当たるか（色=フォア赤/バック白、届かないと灰色）と、縮む輪でいつ当たるか
   hitMark.visible=hitTime.visible=pushMark.visible=false;
   $('zones').classList.toggle('on',split());
+  const sp=$('servePos'), showSp=serving()&&CFG.ctrl==='easy';
+  if(sp.hidden===showSp) sp.hidden=!showSp;
+  if(showSp) markServePos();
   reachBar.visible=split()&&(S.phase==='play'||S.phase==='serve');
   if(reachBar.visible){
     reachBar.position.copy(V(me.x+(REACH.fore[1]+REACH.back[0])/2,me.y-PLANE,0));

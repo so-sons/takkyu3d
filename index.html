@@ -130,6 +130,12 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
 .servepos[hidden]{display:none}
 .servepos button{font:inherit;font-size:12px;font-weight:700;min-width:44px;min-height:34px;padding:0 8px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:inherit;cursor:pointer}
 .servepos button[aria-pressed="true"]{background:var(--ball);border-color:var(--ball);color:#1a1206}
+/* 観戦中：視点の切り替え。打つ操作の表示は隠す */
+.sheet.open~.servepos{display:none}          /* 設定を開いている間は隠す */
+#code{min-width:9.5em}
+.mprow[hidden]{display:none}
+.watchbar button{max-width:9em;overflow:hidden;text-overflow:ellipsis}
+.watching .gauge,.watching .angrow input,.watching .angval{display:none}
 @media (orientation:landscape) and (max-height:560px){
   .servepos{top:auto;bottom:10px;gap:3px;padding:3px 4px}
   .servepos.high{bottom:48px}                 /* 角度を手動にした時は、ゲージの上に出す */
@@ -174,7 +180,7 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
   <div class="rail score">
     <div class="side"><span class="serve" id="serveCpu"></span><span class="name" id="oppName">コンピュータ</span><span class="pt" id="scoreCpu">0</span></div>
     <div class="mid"><div class="t">11点先取</div><div class="r">RALLY <span id="rally">0</span></div><div class="vsbadge" id="vsBadge"></div></div>
-    <div class="side me"><span class="pt" id="scoreMe">0</span><span class="name">あなた</span><span class="serve on" id="serveMe"></span></div>
+    <div class="side me"><span class="pt" id="scoreMe">0</span><span class="name" id="meName">あなた</span><span class="serve on" id="serveMe"></span></div>
   </div>
 </div>
 
@@ -231,10 +237,11 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
         <label class="lab" for="nick" style="font-size:10.5px;color:var(--ink-dim)">名前</label>
         <input id="nick" maxlength="12" placeholder="ニックネーム" autocomplete="off">
       </div>
-      <div class="mprow">
+      <div class="mprow" id="joinRow">
         <button type="button" id="mkRoom">部屋を作る</button>
         <input id="code" inputmode="numeric" maxlength="4" placeholder="部屋番号（4けた）" autocomplete="off" aria-label="部屋番号">
         <button type="button" id="joinRoom">番号で参加</button>
+        <button type="button" id="watchRoom">番号で観戦</button>
       </div>
       <div class="openlist" id="openList"></div>
       <div class="mprow"><button type="button" id="leaveRoom" hidden>対戦をやめる</button></div>
@@ -262,6 +269,7 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
       <dt>全部自分で</dt><dd>左の親指を上下左右にすべらせて、前後左右とも自分で動きます。打った後も中央へ戻らず、置いた所に残ります。大きく後ろへ下がって当てるだけにすると、高く上がるロビングになります。短い球には前へ出てください（指を上へ）。得点の後は定位置に戻ります。</dd>
       <dt>左右だけ自分で</dt><dd>左右は自分で合わせます。前後は自動で、打った後は中央へ戻ります。どちらの設定でも、はじかなくてもラケットが届けば当たって返ります（ブロック）。強い下回転は、当てるだけだとネットにかかります。速い球や回転の強い球を当てるだけで返すと、浮いたりそれたりします。甘い球は相手が強く打ってきます。</dd>
       <dt>おまかせ</dt><dd>体は自動で球の所へ動き、何もしなくてもラケットが届けば返ります（ブロック）。はじくと回転を掛けて打てます。ただし相手のサーブを受ける時だけは、回転を読んで左の親指で自分で動きます。</dd>
+      <dt>観戦</dt><dd>部屋番号を入れて「番号で観戦」を押すと、対戦中の2人の試合を見られます。視点は、横から・それぞれの選手の後ろから選べます。</dd>
       <dt>マニュアル</dt><dd>ドラッグで体を動かし、当たる瞬間の動きがそのまま振りになります。</dd>
       <dt>角度 自動</dt><dd>横回転に合わせてラケットの角度を自動で直します。手動にすると、自分でゲージの黄色い目盛りに合わせます。</dd>
     </dl>
@@ -314,6 +322,8 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
 
 <div class="judge" id="judge" aria-live="polite"></div>
 <div class="servepos" id="servePos" hidden><span>出す位置</span><button type="button" data-x="10">左</button><button type="button" data-x="200">中央</button><button type="button" data-x="390">右</button></div>
+
+<div class="servepos watchbar" id="watchBar" hidden><button type="button" data-view="side">横から</button><button type="button" data-view="host"></button><button type="button" data-view="guest"></button><button type="button" id="watchQuit">やめる</button></div>
 
 <div class="zones on" id="zones" aria-hidden="true">
   <div class="zone move" id="moveLabel">◀ 左親指：移動 ▶</div>
@@ -760,7 +770,7 @@ function serveHold(p){ // サーブ前、トスする手の上の球
   return {x:p.x+(p.face<0?-18:18), y:p.y+p.face*PLANE*.8, z:40+Math.sin(now*3)*4};
 }
 function serveLaunch(sw){
-  if(MP.on&&S.server!=='me') return;
+  if(MP.watch||(MP.on&&S.server!=='me')) return;
   servePend=false; SW.armed=null;
   const own=S.server, p=own==='me'?me:cpu, dir=p.face;
   if(own==='cpu') sw=cpuServeSwing();
@@ -821,11 +831,13 @@ function showPoint(who,why){
   blip(who==='me'?680:170,.2,.13); paintUI();
   if((S.me>=11||S.cpu>=11)&&Math.abs(S.me-S.cpu)>=2){
     S.phase='over';
-    message(S.me>S.cpu?'あなたの勝ち':'あなたの負け','最終 '+S.me+' - '+S.cpu+'　最長ラリー '+S.best+'球','タップ / スペースでもう一度');
+    if(MP.watch) message(MP.nameOf(S.me>S.cpu?'me':'cpu')+' の勝ち',MP.scoreLine()+'　最長ラリー '+S.best+'球','次の試合が始まると、そのまま見られます');
+    else message(S.me>S.cpu?'あなたの勝ち':'あなたの負け','最終 '+S.me+' - '+S.cpu+'　最長ラリー '+S.best+'球','タップ / スペースでもう一度');
     return;
   }
   S.phase='point';
-  message(who==='me'?'ポイント':'失点',(why||'')+'　'+S.me+' - '+S.cpu,'',true);
+  if(MP.watch) message(MP.nameOf(who)+' のポイント',(why||'')+'　'+MP.scoreLine(),'',true);
+  else message(who==='me'?'ポイント':'失点',(why||'')+'　'+S.me+' - '+S.cpu,'',true);
   const g=MP.gameN;
   setTimeout(()=>{ if(S.phase==='point'&&g===MP.gameN){ if(MP.on) S.server=MP.serverLocal(); else switchServe(); toServe(); } },1200);
 }
@@ -852,10 +864,11 @@ document.querySelectorAll('#servePos button').forEach(b=>b.addEventListener('cli
 function toServe(){
   S.phase='serve'; S.rally=0; trail.length=0; path.length=0; landPt=null;
   foot.x=foot.y=null; if(freeMove()){ tgt.x=230; tgt.y=800; }
-  if(S.server==='me') standAt(servePref);   // 前に選んだ位置から出す
+  if(S.server==='me'&&!MP.watch) standAt(servePref);   // 前に選んだ位置から出す
   R={hitter:null,bOwn:0,bOpp:0,serve:false,tried:{me:false,cpu:false}};
   Object.assign(ball,{vx:0,vy:0,vz:0,top:0,side:0,pend:0});
-  if(S.server==='me') message('あなたのサーブ','下にはじく：短い下回転\n上にはじく：長い上回転\n横にはじく：横回転'+(split()?'\n出す位置：ボタンか左の親指':''),'タップ / スペースで回転なし',true);
+  if(MP.watch) message(MP.nameOf(S.server)+' のサーブ','','',true);
+  else if(S.server==='me') message('あなたのサーブ','下にはじく：短い下回転\n上にはじく：長い上回転\n横にはじく：横回転'+(split()?'\n出す位置：ボタンか左の親指':''),'タップ / スペースで回転なし',true);
   else{ message('相手のサーブ',split()?'左の親指：回転を読んで移動':'','',true); if(!MP.on) setTimeout(()=>{ if(S.phase==='serve'&&S.server==='cpu'&&!MP.on) serveLaunch(); },1000); }
   paintUI();
 }
@@ -866,7 +879,7 @@ function newGame(){
 }
 function act(fromKey){
   wake();
-  if(ui.sheet.classList.contains('open')) return;
+  if(ui.sheet.classList.contains('open')||MP.watch) return;
   if(MP.on&&S.phase==='over'){ MP.restart(); return; }
   if(MP.on&&S.phase==='ready') return;
   if(S.phase==='ready'||S.phase==='over'){ newGame(); return; }
@@ -945,7 +958,7 @@ stage.addEventListener('pointerdown',e=>{
   const r=stage.getBoundingClientRect(); f.zone=split()&&e.clientX<r.left+r.width/2?'move':'hit';
   if(f.zone==='move'&&e.pointerType!=='mouse') showThumb(f);
   try{ stage.setPointerCapture&&stage.setPointerCapture(e.pointerId); }catch(err){}
-  if(CFG.ctrl==='manual'&&e.pointerType==='mouse'&&stage.requestPointerLock&&document.pointerLockElement!==stage){
+  if(!MP.watch&&CFG.ctrl==='manual'&&e.pointerType==='mouse'&&stage.requestPointerLock&&document.pointerLockElement!==stage){
     try{ const r=stage.requestPointerLock(); if(r&&r.catch) r.catch(()=>{}); }catch(err){}
   }
   if(!(f.zone==='move'&&S.phase==='serve'&&S.server==='me')) act();
@@ -970,8 +983,8 @@ function swingLabel(vx,vy){
 // 左半分＝移動、右半分＝打つ（「自分で読む」の時）
 const receiving=()=>CFG.ctrl==='easy'&&((S.phase==='serve'&&S.server!=='me')||(S.phase==='play'&&R.serve&&R.hitter==='cpu'));
 const selfRead=()=>CFG.read!=='auto'||receiving();   // 回転を自分で読む場面
-const serving=()=>S.phase==='serve'&&S.server==='me';
-const split=()=>CFG.ctrl==='easy'&&(selfRead()||serving());
+const serving=()=>!MP.watch&&S.phase==='serve'&&S.server==='me';
+const split=()=>!MP.watch&&CFG.ctrl==='easy'&&(selfRead()||serving());
 // 全部自分で：前後左右とも置いた所に残る（打った後も中央へ戻らない）
 const freeMove=()=>CFG.ctrl==='easy'&&CFG.read==='free';
 const moveGain=()=>[1.7,2.3,3.1][+CFG.gain]||2.3;   // 指 1px で体が動く量
@@ -1060,7 +1073,7 @@ ui.ang.addEventListener('input',()=>setAng(+ui.ang.value*Math.PI/180));
 /* ---------------- タップ＝ツッツキ ---------------- */
 // 打ち返す方向だけ決めて素早く触る。台の外に出る球はツッツけない
 function armPush(tx,t){
-  if(S.phase!=='play'||R.hitter!=='cpu') return;
+  if(MP.watch||S.phase!=='play'||R.hitter!=='cpu') return;
   if(!pushPoint(me)||(R.bOpp>0&&!inTable(ball.x,ball.y))){ flash('台の外はツッツキ不可','#e86a4a'); return; }
   SW.armed={vx:0,vy:0,t:t,label:'ツッツキ（'+(tx<170?'左へ':tx>290?'右へ':'中央')+'）',push:true,tx:tx};
 }
@@ -1114,7 +1127,7 @@ function openSheet(){ ui.sheet.classList.add('open'); if(document.exitPointerLoc
 function closeSheet(){ ui.sheet.classList.remove('open'); }
 $('openSet').addEventListener('click',openSheet);
 $('closeSet').addEventListener('click',closeSheet);
-$('restart').addEventListener('click',()=>{ closeSheet(); wake(); newGame(); });
+$('restart').addEventListener('click',()=>{ closeSheet(); wake(); if(MP.watch) return; if(MP.on) MP.restart(); else newGame(); });
 ui.sheet.addEventListener('click',e=>{ if(e.target===ui.sheet) closeSheet(); });
 
 /* ================================================================
@@ -1299,6 +1312,10 @@ function updateCamera(dt){
   const wide=camera.aspect>=1;
   // 縦長画面は視野が広いので、台を見下ろす角度にして上の空きをなくす
   const phone=camera.aspect>1.6;   // 横持ちスマホ
+  if(MP.watch&&MP.view==='side'){  // 観戦：フェンスの外から、台を真横に見る
+    camPos.set(wide?-3.75:-5.6,wide?1.85:2.6,0); camLook.set(0,wide?.74:.6,0);
+    camera.position.copy(camPos); camera.lookAt(camLook); return;
+  }
   const want=phone?tmpA.set(bx*.3,2.02,bz+1.5):tmpA.set(bx*(wide?.2:.3),2.3,bz+(wide?1.55:1.3));
   camPos.lerp(want,Math.min(1,dt*4));
   camLook.lerp(phone?tmpB.set(bx*.14,.42,-.35):tmpB.set(bx*.12,wide?.55:.25,wide?-.7:-.1),Math.min(1,dt*4));
@@ -1320,10 +1337,13 @@ function step(dt){
   const sm=Math.min(1,dt/.05); me.svx+=(me.vx-me.svx)*sm; me.svy+=(me.vy-me.svy)*sm;
   // 体は移動時間をかけて動き、手は腕の届く範囲だけ指に即座についてくる
   // 自分で寄せている時は、指にきびきび付いてくる
+  if(MP.watch) MP.moveMe(dt);
+  else{
   const hand=footManual();
   moveBody(body,tgt.x,tgt.y,FOOT.vmax,FOOT.acc,dt,hand&&620,hand&&11000);
   me.x=clamp(body.x+clamp(tgt.x-body.x,-FOOT.armX,FOOT.armX),-60,520);
   me.y=clamp(body.y+clamp(tgt.y-body.y,-FOOT.armY,FOOT.armY),me.ylo,me.yhi);
+  }
 
   // --- 相手の移動 ---
   const lv=LV[S.lv];
@@ -1366,7 +1386,7 @@ function step(dt){
   if(S.phase!=='play') return;
 
   // --- 打球：相手の打球が自陣でワンバウンドしてから、体の前の打球面に来たら ---
-  for(const p of (MP.on?[me]:[me,cpu])){
+  for(const p of (MP.watch?[]:MP.on?[me]:[me,cpu])){
     if(R.hitter===p.id||R.tried[p.id]||R.bOpp===0) continue;
     const toward=p.face<0?ball.vy>0:ball.vy<0;
     if(!toward) continue;
@@ -1435,7 +1455,7 @@ function render(dt){
     spinRing.scale.setScalar(1+amt*.5);
   }
   // 落下予測（相手の打球だけ）
-  landRing.visible=!!(landPt&&S.phase==='play'&&R.hitter==='cpu'&&R.bOpp===0&&inTable(landPt.x,landPt.y)&&!(selfRead()&&Math.abs(ball.side)>.12));
+  landRing.visible=!!(!MP.watch&&landPt&&S.phase==='play'&&R.hitter==='cpu'&&R.bOpp===0&&inTable(landPt.x,landPt.y)&&!(selfRead()&&Math.abs(ball.side)>.12));
   if(landRing.visible){ landRing.position.copy(V(landPt.x,landPt.y,0)); landRing.position.y+=.002; }
   // 打点マーカー：どこで当たるか（色=フォア赤/バック白、届かないと灰色）と、縮む輪でいつ当たるか
   hitMark.visible=hitTime.visible=pushMark.visible=false;
@@ -1448,7 +1468,7 @@ function render(dt){
     reachBar.position.copy(V(me.x+(REACH.fore[1]+REACH.back[0])/2,me.y-PLANE,0));
     reachBar.material.color.set(0xffffff); reachBar.material.opacity=.28;
   }
-  if(S.phase==='play'&&R.hitter==='cpu'){
+  if(!MP.watch&&S.phase==='play'&&R.hitter==='cpu'){
     let c=contactPoint(me);
     if(c){
       // 自分で読む設定：弾むまで輪は「いまの球の左右位置」に出る
@@ -1482,7 +1502,7 @@ function render(dt){
     m.position.copy(V(t.x,t.y,t.z)); m.material.opacity=(i+1)/trail.length*.35;
   }
   // HUD：角度ゲージと次の打ち方
-  ideal=idealAngle();
+  ideal=MP.watch?null:idealAngle();
   if(ideal==null) ui.gIdeal.setAttribute('opacity','0');
   else{
     ui.gIdeal.setAttribute('opacity','1');
@@ -1490,7 +1510,7 @@ function render(dt){
     ui.gIdeal.setAttribute('stroke',ok?'#4fd1a5':'#e8c04a');
     needle(ui.gIdeal,ideal*1.6,32);
   }
-  if(S.phase==='play'&&R.hitter==='cpu'){
+  if(!MP.watch&&S.phase==='play'&&R.hitter==='cpu'){
     let c=contactPoint(me);
     if(c){
       const noPush=!pushPoint(me);
@@ -1500,8 +1520,8 @@ function render(dt){
       const b=document.createElement('b'); const T3='弱中強'; b.textContent=(st==='fore'?'フォア':'バック')+'・'+RUB[me.rub[st]].n+(me.rub[st]==='ura'&&(me.ura.bo!==1||me.ura.sp!==1)?'（弾'+T3[me.ura.bo]+'・回'+T3[me.ura.sp]+'）':'');
       ui.next.append('次：',b,ok?(c.z>=SMASH_Z?'（スマッシュできる）':''):'（届かない）',noPush?'（ツッツキ不可）':'');
     }
-  }else if(S.phase!=='play') ui.next.textContent='';
-  if(CFG.ctrl==='easy'&&S.phase==='play'&&R.hitter==='cpu'){
+  }else if(MP.watch||S.phase!=='play') ui.next.textContent='';
+  if(!MP.watch&&CFG.ctrl==='easy'&&S.phase==='play'&&R.hitter==='cpu'){
     const a=SW.armed&&now-SW.armed.t<=EARLY_MAX?SW.armed:null;
     ui.next.append(a?'　振り：'+a.label:'');
   }
@@ -1512,6 +1532,7 @@ function render(dt){
 /* ---------------- かんたん操作：体の自動移動・角度の自動調整 ---------------- */
 let autoX=230;
 function autoAssist(dt){
+  if(MP.watch) return;
   if(freeMove()){
     // 得点の後は定位置から。それ以外は、自分が置いた所から勝手には動かない
     if(!canSlide()){ foot.x=foot.y=null; tgt.x=230; tgt.y=800; }
@@ -1585,26 +1606,39 @@ function frame(t){
    ・自分はいつも手前に見える。相手から届いた座標は前後左右を反転して使う。
    ・打った人が、打った瞬間の球の状態を presence の shot に書く（連番つき）。
    ・判定は受ける側。得点は判定した人が judge に書く。presence は最新が必ず届くので取りこぼしに強い。
+   ・観戦する人は、2人の presence を読んで同じ試合を手元で再現する（打つ・判定するはしない）。
    ================================================================ */
 const MP=(function(){
   const M={on:false,room:null,lobby:null,nr:null,role:null,code:null,nick:'',oppPeer:null,oppNick:'',
     shotN:0,judgeN:0,gameN:0,seenShot:0,seenJudge:0,seenGame:0,score:{host:0,guest:0},
-    unavailable:false,opp:{x:230,y:0,hx:180,hy:40,hz:30,st:'fore',ang:0},lastSend:0,lastOppSeen:0};
+    unavailable:false,opp:{x:230,y:0,hx:180,hy:40,hz:30,st:'fore',ang:0},lastSend:0,lastOppSeen:0,
+    busy:false,watch:false,view:'side',names:{host:'',guest:''},mine:{x:230,y:800,st:'fore',ang:0},aud:0,
+    seat:{host:null,guest:null},diffAt:0};
   const el=id=>document.getElementById(id);
   const ux={status:el('mpStatus'),code:el('mpCode'),nick:el('nick'),codeIn:el('code'),mk:el('mkRoom'),join:el('joinRoom'),
-    list:el('openList'),leave:el('leaveRoom'),badge:el('vsBadge'),oppName:el('oppName')};
+    list:el('openList'),leave:el('leaveRoom'),badge:el('vsBadge'),oppName:el('oppName'),
+    watch:el('watchRoom'),meName:el('meName'),bar:el('watchBar')};
   const other=r=>r==='host'?'guest':'host';
   const mirX=x=>460-x, mirY=y=>800-y;
   const clean=t=>String(t||'').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,'').slice(0,12);
   function status(t){ ux.status.textContent=t; }
   function uiState(){
     const inRoom=!!M.nr;
-    ux.mk.disabled=ux.join.disabled=inRoom||!M.room; ux.codeIn.disabled=inRoom||!M.room;
-    ux.leave.hidden=!inRoom;
-    ux.code.hidden=!(inRoom&&M.role==='host'&&!M.on);
+    ux.mk.disabled=ux.join.disabled=ux.watch.disabled=inRoom||M.busy||!M.room; ux.codeIn.disabled=inRoom||!M.room;
+    el('joinRow').hidden=inRoom; ux.leave.hidden=!inRoom; ux.leave.textContent=M.watch?'観戦をやめる':'対戦をやめる';
+    // 対戦中も番号を出しておく（観戦する人に伝えられるように）
+    ux.code.hidden=!(inRoom&&!M.watch);
     if(M.code) ux.code.textContent=M.code;
-    ux.badge.textContent=M.on?'対戦中':'';
-    ux.oppName.textContent=M.on?(M.oppNick||'相手'):'コンピュータ';
+    ux.badge.textContent=M.watch?'観戦中':M.on?'対戦中'+(M.aud?'・観戦'+M.aud+'人':''):'';
+    ux.oppName.textContent=M.watch?M.nameOf('cpu'):M.on?(M.oppNick||'相手'):'コンピュータ';
+    ux.meName.textContent=M.watch?M.nameOf('me'):'あなた';
+    document.body.classList.toggle('watching',M.watch);
+    ux.bar.hidden=!M.watch;
+    ux.bar.querySelectorAll('[data-view]').forEach(b=>{
+      const v=b.dataset.view;
+      if(v!=='side') b.textContent=M.names[v]||(v==='host'?'ホスト':'ゲスト');
+      b.setAttribute('aria-pressed',v===M.view?'true':'false');
+    });
   }
 
   // サーブ権：最初はホスト。2本ごと、10-10 からは1本ごとに交代
@@ -1618,8 +1652,9 @@ const MP=(function(){
 
   function myPresence(extra){
     if(!M.nr) return;
+    if(M.watch){ M.nr.presence({v:1,role:'watch',nick:M.nick}).catch(()=>{}); return; }
     M.nr.presence(Object.assign({
-      v:1, role:M.role, nick:M.nick,
+      v:1, role:M.role, nick:M.nick, aud:M.aud, sc:{g:M.gameN,h:M.score.host,u:M.score.guest},
       rub:{fore:me.rub.fore,back:me.rub.back,bo:me.ura.bo,sp:me.ura.sp},
       p:{x:Math.round(me.x),y:Math.round(me.y),hx:Math.round(me.hand.x),hy:Math.round(me.hand.y),hz:Math.round(me.hand.z),st:me.stance,ang:+me.ang.toFixed(3)}
     },extra||{})).catch(()=>{});
@@ -1632,6 +1667,7 @@ const MP=(function(){
     myPresence({shot:{n:M.shotN,g:M.gameN,pt:M.score.host+M.score.guest,serve:!!serve,rally:S.rally,st:me.stance,top:+ball.top.toFixed(3),b:b}});
   };
   M.judge=function(who,why){
+    if(M.watch) return;                 // 観戦では、選手の判定が届くのを待つ
     // 最後に打ったのが自分なら、判定は相手に任せて待つ
     if(R.hitter!=='cpu') return;
     const winRole=who==='me'?M.role:other(M.role);
@@ -1653,24 +1689,38 @@ const MP=(function(){
   }
 
   // ---------- 受け取る ----------
-  function oppPeer(){
+  function seat(role){
     if(!M.nr) return null;
-    const want=other(M.role);
-    return M.nr.peers().find(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&p.presence.v===1&&p.presence.role===want)||null;
+    return M.nr.peers().find(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&p.presence.v===1&&p.presence.role===role)||null;
+  }
+  const oppPeer=()=>seat(other(M.role));
+  function readRub(p,q){
+    if(!q.rub) return;
+    if(Object.keys(RUB).includes(q.rub.fore)&&Object.keys(RUB).includes(q.rub.back)&&(p.rub.fore!==q.rub.fore||p.rub.back!==q.rub.back)){
+      p.rub.fore=q.rub.fore; p.rub.back=q.rub.back; paintRackets();
+    }
+    const bo=+q.rub.bo, sp=+q.rub.sp; if(bo>=0&&bo<=2) p.ura.bo=bo|0; if(sp>=0&&sp<=2) p.ura.sp=sp|0;
+  }
+  // 奥の人（far）の座標は、前後左右を反転して使う
+  function readPose(to,P,far){
+    if(!P||!isFinite(P.x)||!isFinite(P.y)) return;
+    to.x=far?mirX(+P.x):+P.x; to.y=far?mirY(+P.y):+P.y;
+    to.st=P.st==='back'?'back':'fore'; to.ang=clamp(+P.ang||0,-ANG_MAX,ANG_MAX);
+  }
+  function putShot(sh,far){
+    const b=sh.b, k=far?-1:1, p=far?cpu:me;
+    if(!b||!['x','y','z','vx','vy','vz','top','side'].every(n=>isFinite(b[n]))) return;
+    Object.assign(ball,{x:far?mirX(b.x):+b.x,y:far?mirY(b.y):+b.y,z:clamp(b.z,-200,400),vx:k*b.vx,vy:k*b.vy,vz:+b.vz,top:clamp(b.top,-1.4,1.4),side:clamp(k*b.side,-1,1),pend:clamp(+b.pend||0,0,1.4)});
+    R={hitter:p.id,bOwn:0,bOpp:0,serve:!!sh.serve,tried:{me:false,cpu:false},t0:now};
+    p.stance=sh.st==='back'?'back':'fore'; p.swingT=now; p.swingTop=clamp(+sh.top||0,-1.3,1.3);
+    S.rally=clamp(sh.rally|0,0,9999); S.phase='play'; message(null); trail.length=0;
+    blip(far?380:470,.045,.1); computePath(); paintUI();
   }
   function readOpp(pr){
     const q=pr.presence;
     M.oppNick=clean(q.nick)||'相手';
-    if(q.rub&&Object.keys(RUB).includes(q.rub.fore)&&Object.keys(RUB).includes(q.rub.back)&&(cpu.rub.fore!==q.rub.fore||cpu.rub.back!==q.rub.back)){
-      cpu.rub.fore=q.rub.fore; cpu.rub.back=q.rub.back; paintRackets();
-    }
-    if(q.rub){ const bo=+q.rub.bo, sp=+q.rub.sp; if(bo>=0&&bo<=2) cpu.ura.bo=bo|0; if(sp>=0&&sp<=2) cpu.ura.sp=sp|0; }
-    const P=q.p;
-    if(P&&isFinite(P.x)&&isFinite(P.y)){
-      M.opp.x=mirX(+P.x); M.opp.y=mirY(+P.y);
-      M.opp.hx=mirX(+P.hx||0); M.opp.hy=mirY(+P.hy||0); M.opp.hz=clamp(+P.hz||0,-200,300);
-      M.opp.st=P.st==='back'?'back':'fore'; M.opp.ang=clamp(+P.ang||0,-ANG_MAX,ANG_MAX);
-    }
+    readRub(cpu,q); readPose(M.opp,q.p,true);
+    if(M.role==='guest') setAud(q.aud);
     // 新しい試合
     const gm=q.game;
     if(gm&&isFinite(gm.n)&&gm.n>M.seenGame){ M.seenGame=gm.n; if(gm.n>M.gameN){ M.gameN=gm.n; startMatch(); } }
@@ -1688,16 +1738,106 @@ const MP=(function(){
     const sh=q.shot;
     if(sh&&isFinite(sh.n)&&sh.n>M.seenShot){
       M.seenShot=sh.n;
-      const b=sh.b, okNum=b&&['x','y','z','vx','vy','vz','top','side'].every(k=>isFinite(b[k]));
-      if(okNum&&sh.g===M.gameN&&sh.pt===M.score.host+M.score.guest&&(S.phase==='play'||S.phase==='serve'||S.phase==='point')){
-        Object.assign(ball,{x:mirX(b.x),y:mirY(b.y),z:clamp(b.z,-200,400),vx:-b.vx,vy:-b.vy,vz:b.vz,top:clamp(b.top,-1.4,1.4),side:clamp(-b.side,-1,1),pend:clamp(+b.pend||0,0,1.4)});
-        R={hitter:'cpu',bOwn:0,bOpp:0,serve:!!sh.serve,tried:{me:false,cpu:false},t0:now};
-        cpu.stance=sh.st==='back'?'back':'fore'; cpu.swingT=now; cpu.swingTop=clamp(+sh.top||0,-1.3,1.3);
-        S.rally=clamp(sh.rally|0,0,9999); S.phase='play'; message(null); trail.length=0;
-        blip(380,.045,.1); computePath(); paintUI();
-      }
+      if(sh.g===M.gameN&&sh.pt===M.score.host+M.score.guest&&(S.phase==='play'||S.phase==='serve'||S.phase==='point')) putShot(sh,true);
     }
   }
+  function setAud(n){ n=clamp(n|0,0,99); if(n!==M.aud){ M.aud=n; uiState(); } }
+
+  // ---------- 観戦 ----------
+  const sideOf=role=>role===M.role?me:cpu;          // 観戦では M.role が「手前に見せる選手」
+  M.nameOf=id=>M.names[id==='me'?M.role:other(M.role)]||'選手';
+  M.scoreLine=()=>M.nameOf('cpu')+' '+S.cpu+' - '+S.me+' '+M.nameOf('me');   // 画面上の得点と同じ並び
+  const total=()=>M.score.host+M.score.guest;
+  const num=v=>isFinite(v)?v|0:0;
+  function settle(){                                // 得点に合わせて、終了かサーブ待ちにする
+    applyScore();
+    if((S.me>=11||S.cpu>=11)&&Math.abs(S.me-S.cpu)>=2){
+      S.phase='over'; message(M.nameOf(S.me>S.cpu?'me':'cpu')+' の勝ち',M.scoreLine(),'次の試合が始まると、そのまま見られます');
+    }else{ S.server=M.serverLocal(); toServe(); }
+    paintUI();
+  }
+  function watchTick(t){
+    const P={host:seat('host'),guest:seat('guest')}, roles=['host','guest'];
+    if(!P.host||!P.guest){
+      if(M.on&&t-M.lastOppSeen>4000){
+        M.on=false; S.phase='ready'; uiState();
+        message('試合が中断しました','2人がそろうと、続きを見られます。','',false);
+      }
+      return;
+    }
+    M.lastOppSeen=t;
+    const q={host:P.host.presence,guest:P.guest.presence};
+    const nh=clean(q.host.nick)||'ホスト', ng=clean(q.guest.nick)||'ゲスト';
+    if(nh!==M.names.host||ng!==M.names.guest){ M.names={host:nh,guest:ng}; uiState(); }
+    for(const r of roles){ readRub(sideOf(r),q[r]); readPose(r===M.role?M.mine:M.opp,q[r].p,r!==M.role); }
+
+    // 途中から見始めた・選手が替わった・新しい試合になった
+    const g=Math.max(num(q.host.game&&q.host.game.n),num(q.guest.game&&q.guest.game.n));
+    const fresh=!M.on||roles.some(r=>!M.seat[r]||M.seat[r].peer!==P[r].peer);
+    if(fresh||g>M.gameN){
+      M.gameN=g; M.score={host:0,guest:0}; S.best=0; M.diffAt=0;
+      if(fresh){
+        for(const r of roles){
+          const sc=q[r].sc;
+          M.seat[r]={peer:P[r].peer,shot:num(q[r].shot&&q[r].shot.n),judge:num(q[r].judge&&q[r].judge.n)};
+          if(sc&&sc.g===g&&num(sc.h)+num(sc.u)>=total()) M.score={host:clamp(num(sc.h),0,99),guest:clamp(num(sc.u),0,99)};
+        }
+        M.on=true; status('観戦中です。'); uiState();
+      }
+      settle();
+    }
+    // 判定
+    for(const r of roles){
+      const j=q[r].judge;
+      if(!j||!(num(j.n)>M.seat[r].judge)) continue;
+      M.seat[r].judge=num(j.n);
+      if(j.g!==M.gameN||!j.sc||!(num(j.sc.host)+num(j.sc.guest)>total())) continue;
+      M.score={host:clamp(num(j.sc.host),0,99),guest:clamp(num(j.sc.guest),0,99)};
+      S.best=Math.max(S.best,S.rally); applyScore();
+      showPoint(j.win===M.role?'me':'cpu',String(j.why||'').slice(0,20));
+    }
+    // 得点が2人とずれたままなら、2人に合わせる
+    const a=q.host.sc, b=q.guest.sc;
+    if(a&&b&&a.g===M.gameN&&b.g===M.gameN&&a.h===b.h&&a.u===b.u&&(num(a.h)!==M.score.host||num(a.u)!==M.score.guest)){
+      if(!M.diffAt) M.diffAt=t;
+      else if(t-M.diffAt>700){ M.diffAt=0; M.score={host:clamp(num(a.h),0,99),guest:clamp(num(a.u),0,99)}; settle(); }
+    }else M.diffAt=0;
+    // 打球：2人分をラリーの順に。まだ届いていない得点の後の打球は、得点が届くまで待つ
+    roles.map(r=>({r:r,sh:q[r].shot})).filter(o=>o.sh&&num(o.sh.n)>M.seat[o.r].shot)
+      .sort((x,y)=>num(x.sh.pt)-num(y.sh.pt)||num(x.sh.rally)-num(y.sh.rally))
+      .forEach(({r,sh})=>{
+        if(sh.g>M.gameN||(sh.g===M.gameN&&sh.pt>total())) return;
+        M.seat[r].shot=num(sh.n);
+        if(sh.g!==M.gameN||sh.pt!==total()||S.phase==='over'||S.phase==='ready') return;
+        if(S.phase==='play'&&num(sh.rally)<S.rally) return;
+        putShot(sh,r!==M.role);
+        showStroke(sideOf(r).stance,+sh.top||0,sh.b?+sh.b.side||0:0,false);
+      });
+  }
+  M.moveMe=function(dt){
+    const a=Math.min(1,dt*14), q=M.mine;
+    me.x+=(q.x-me.x)*a; me.y+=(q.y-me.y)*a; me.ang+=(q.ang-me.ang)*a;
+    if(now-me.swingT>.32) me.stance=q.st;
+  };
+  // 視点を替える。手前と奥の選手を入れ替える時は、球も含めて全部を反転する
+  function setView(v){
+    M.view=v;
+    const role=v==='guest'?'guest':'host';
+    if(role!==M.role){
+      M.role=role;
+      const flip=o=>{ o.x=mirX(o.x); o.y=mirY(o.y); };
+      const keep=p=>({x:mirX(p.x),y:mirY(p.y),ang:p.ang,stance:p.stance,swingT:p.swingT,swingTop:p.swingTop,hand:{x:mirX(p.hand.x),y:mirY(p.hand.y),z:p.hand.z}});
+      const a=keep(me), b=keep(cpu);
+      [[me,b],[cpu,a]].forEach(([p,k])=>{ Object.assign(p.hand,k.hand); delete k.hand; Object.assign(p,k); });
+      const mine=M.mine; M.mine=M.opp; M.opp=mine; flip(M.mine); flip(M.opp);
+      flip(ball); ball.vx*=-1; ball.vy*=-1; ball.side*=-1; trail.forEach(flip);
+      const sw=id=>id==='me'?'cpu':id==='cpu'?'me':id;
+      S.server=sw(S.server); R.hitter=sw(R.hitter); R.nv=null;
+      applyScore(); if(S.phase==='play') computePath(); paintUI();
+    }
+    uiState();
+  }
+  ux.bar.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{ b.blur(); wake(); setView(b.dataset.view); }));
   M.moveOpp=function(dt){
     const a=Math.min(1,dt*14);
     cpu.x+=(M.opp.x-cpu.x)*a; cpu.y+=(M.opp.y-cpu.y)*a;
@@ -1707,16 +1847,19 @@ const MP=(function(){
   M.tick=function(){
     if(!M.nr) return;
     const t=performance.now();
+    if(M.watch){ watchTick(t); return; }
+    if(M.role==='host') setAud(M.nr.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.role==='watch').length);
     if(t-M.lastSend>33){ M.lastSend=t; myPresence(); }
     const op=oppPeer();
     if(op){
       M.lastOppSeen=t;
       if(M.oppPeer&&op.peer!==M.oppPeer) M.seenShot=M.seenJudge=0;
-      if(!M.on){ M.on=true; M.oppPeer=op.peer; readOpp(op); if(M.lobby) M.lobby.presence({open:null}).catch(()=>{}); status('対戦相手が入りました。試合開始！'); uiState(); startMatch(); closeSheetSafe(); return; }
+      if(!M.on){ M.on=true; M.oppPeer=op.peer; readOpp(op); if(M.lobby&&M.role==='host') M.lobby.presence({open:null,live:M.code,nick:M.nick,vs:M.oppNick}).catch(()=>{}); status('対戦中です。観戦したい人には、この番号を伝えてください。'); uiState(); startMatch(); closeSheetSafe(); return; }
       if(op.peer!==M.oppPeer){ M.oppPeer=op.peer; }
       readOpp(op);
     }else if(M.on&&t-M.lastOppSeen>4000){
       M.on=false; status('相手との接続が切れました。部屋で待っています。'); uiState();
+      if(M.lobby&&M.role==='host') M.lobby.presence({open:M.code,live:null}).catch(()=>{});
       S.phase='ready'; message('相手が退出しました','部屋で待つか、「対戦をやめる」でコンピュータ戦に戻れます。','',false);
     }
   };
@@ -1724,18 +1867,33 @@ const MP=(function(){
 
   // ---------- 部屋 ----------
   async function enter(code,role){
-    if(!M.room||M.nr) return;
+    if(!M.room||M.nr||M.busy) return;
+    M.busy=true; uiState();
+    try{ await enterRoom(code,role); }finally{ M.busy=false; uiState(); }
+  }
+  async function enterRoom(code,role){
     M.nick=clean(ux.nick.value)||'プレイヤー';
     status('部屋 '+code+' に入っています…');
     try{
       // 公開ページの通信は、部屋を作る側か入る側かを知る必要がある
       const nr=M.room===window.publicRoom?await M.room.join('tt-'+code,role):await M.room.join('tt-'+code);
+      if(role==='watch'){
+        if(M.room!==window.publicRoom) await new Promise(r=>setTimeout(r,1200));
+        if(!nr.peers().some(p=>!p.sameTab&&p.presence&&p.presence.role==='host')){ await nr.leave(); status('部屋 '+code+' が見つかりません。番号を確かめてください。'); return; }
+        M.nr=nr; M.watch=true; M.role='host'; M.view='side'; M.code=code; M.on=false; M.gameN=0; M.score={host:0,guest:0}; M.aud=0;
+        M.names={host:'',guest:''}; M.seat={host:null,guest:null};
+        myPresence(); applyScore(); showStroke(null,0,0,false);
+        S.phase='ready'; S.rally=0; paintUI(); fingers.clear(); SW.armed=null; servePend=false;
+        message('観戦','2人がそろうと、試合が映ります。','',false);
+        status('試合を待っています。'); uiState(); closeSheetSafe();
+        return;
+      }
       // 参加する側：すでに2人いる部屋には入らない
       if(role==='guest'){
         await new Promise(r=>setTimeout(r,1200));
         const taken=nr.peers().some(p=>!p.sameTab&&p.presence&&p.presence.role==='guest');
         const host=nr.peers().some(p=>!p.sameTab&&p.presence&&p.presence.role==='host');
-        if(taken||!host){ await nr.leave(); status(taken?'その部屋は満員です。':'部屋 '+code+' が見つかりません。番号を確かめてください。'); return; }
+        if(taken||!host){ await nr.leave(); status(taken?'その部屋は対戦中です。「番号で観戦」なら試合を見られます。':'部屋 '+code+' が見つかりません。番号を確かめてください。'); return; }
       }
       M.nr=nr; M.role=role; M.code=code; M.on=false; M.oppPeer=null;
       M.shotN=M.judgeN=0; M.seenShot=M.seenJudge=M.seenGame=0; M.gameN=0;
@@ -1749,16 +1907,19 @@ const MP=(function(){
     }catch(e){ status(e&&e.ttMessage||'部屋に入れませんでした。少し待ってからもう一度試してください。'); }
   }
   async function leave(){
-    if(M.lobby) M.lobby.presence({open:null}).catch(()=>{});
-    const nr=M.nr; M.nr=null; M.on=false; M.role=null; M.code=null;
+    if(M.lobby) M.lobby.presence({open:null,live:null}).catch(()=>{});
+    const nr=M.nr; M.nr=null; M.on=false; M.watch=false; M.role=null; M.code=null; M.aud=0;
     if(nr) try{ await nr.leave(); }catch(e){}
     status('コンピュータ戦に戻りました。'); uiState();
-    cpu.rub.fore=CFG.cpuFore; cpu.rub.back=CFG.cpuBack; cpu.ura.bo=+CFG.cpuBo||0; cpu.ura.sp=+CFG.cpuSp||0; paintRackets();
+    applyCfg(); setAng(0);              // ラバーを自分の設定に戻す
+    Object.assign(body,{x:230,y:800,mx:0,my:0}); tgt.x=230; tgt.y=800;
     S.phase='ready'; newGame();
   }
   ux.mk.addEventListener('click',()=>{ const c=String(1000+Math.floor(Math.random()*9000)); enter(c,'host'); });
   ux.join.addEventListener('click',()=>{ const c=(ux.codeIn.value||'').replace(/\D/g,''); if(c.length!==4){ status('4けたの部屋番号を入れてください。'); return; } enter(c,'guest'); });
+  ux.watch.addEventListener('click',()=>{ const c=(ux.codeIn.value||'').replace(/\D/g,''); if(c.length!==4){ status('観戦する部屋の、4けたの番号を入れてください。'); return; } wake(); enter(c,'watch'); });
   ux.leave.addEventListener('click',leave);
+  el('watchQuit').addEventListener('click',leave);
   ux.nick.addEventListener('change',()=>{ M.nick=clean(ux.nick.value); });
 
   // 待っている部屋の一覧（ロビー）
@@ -1772,6 +1933,14 @@ const MP=(function(){
       b.append(a,c); b.addEventListener('click',()=>enter(String(p.presence.open),'guest'));
       ux.list.append(b);
     });
+    // 対戦中の部屋は、観戦できる
+    peers.filter(p=>!p.sameTab&&p.presence&&/^\d{4}$/.test(String(p.presence.live||''))).slice(0,6).forEach(p=>{
+      const b=document.createElement('button'); b.type='button';
+      const a=document.createElement('span'); a.textContent=(clean(p.presence.nick)||'プレイヤー')+' 対 '+(clean(p.presence.vs)||'プレイヤー')+' を観戦';
+      const c=document.createElement('span'); c.textContent=String(p.presence.live);
+      b.append(a,c); b.addEventListener('click',()=>{ wake(); enter(String(p.presence.live),'watch'); });
+      ux.list.append(b);
+    });
   }
 
   M.init=async function(){
@@ -1781,7 +1950,7 @@ const MP=(function(){
     if(!room){ M.unavailable=true; status('このページでは対戦機能を読み込めませんでした。開き直してください。'); uiState(); return; }
     M.room=room; M.lobby=room;
     room.onPeers(ch=>renderOpen(ch.peers),()=>{ status('対戦機能に接続できませんでした。'); });
-    status('「部屋を作る」か、相手の部屋番号を入れて参加してください。');
+    status('「部屋を作る」か、部屋番号を入れて参加・観戦してください。');
     uiState();
   };
   uiState();

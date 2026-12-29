@@ -652,7 +652,10 @@ function strike(p,block){
     // カットマンの構えで下がっている時は、当てるだけでも軽いカットになる
     const softCut=block&&backStance()&&p.y>=LOB_Y-25;
     if(softCut) sw.vy=.68*440;
-    const ownTop=tapped?-.65:loop?1:clamp(-sw.vy/440,-1,1), ownSide=tapped?0:clamp(sw.vx/440,-1,1);
+    // 親指は弧を描くので、少し斜めの振り下ろしはまっすぐ切ったものとして扱う（左右の狙いだけ残す）
+    const straight=!block&&!tapped&&sw.vy>0&&Math.abs(sw.vx)<=sw.vy*CUT_TILT;
+    if(straight) sw=Object.assign({},sw,{vy:Math.hypot(sw.vx,sw.vy)});
+    const ownTop=tapped?-.65:loop?1:clamp(-sw.vy/440,-1,1), ownSide=tapped?0:clamp(sw.vx/440,-1,1)*(straight?.15:1);
     pw=tapped?.28:clamp(Math.max(Math.hypot(sw.vx,sw.vy)/700,.24),0,1);
     if(block) pw=.3;
     if(loop) pw=.45;
@@ -680,7 +683,7 @@ function strike(p,block){
       ty=stroke==='lob'?NET_Y-255-rb.deep*(NET_Y-T.y0)*.4:stroke==='cut'?NET_Y-(100+pw*175)-rb.deep*(NET_Y-T.y0):NET_Y-(70+pw*(NET_Y-T.y0-120))-rb.deep*(NET_Y-T.y0);
       tx=aimX(ball.x+sw.vx*.3,stroke==='cut'?40:16);
     }
-    kind=stroke==='lob'?'ロビング':block?'ブロック':stroke==='smash'?'スマッシュ':push?'ツッツキ':stroke==='cut'?(Math.abs(ownSide)>.35?'流し':rb.gen>.5&&top>-.25?'ナックルカット':top<-1.02?'よく切れたカット':p.y<840&&inTop>.15?'カットブロック':'カット'):loop?'ループ':'';
+    kind=stroke==='lob'?'ロビング':block?'ブロック':stroke==='smash'?'スマッシュ':push?'ツッツキ':stroke==='cut'?(!straight&&Math.abs(ownSide)>.35?'流し':rb.gen>.5&&top>-.25?'ナックルカット':top<-1.02?'よく切れたカット':p.y<840&&inTop>.15?'カットブロック':'カット'):loop?'ループ':'';
     ({ty,lift,short,pop}=incomingSpin(rb,inTop,liftPower(rb,sw.vy,loop),pw,ty,dir,1,stroke));
     if(push&&ball.z>95){ const hp=Math.min(1,(ball.z-95)/60); lift+=hp*260; ty+=dir*hp*120; pop+=hp; }  // 高い球をツッツくと浮く
     tx+=sideDeviation(p,st,inSide);
@@ -1043,12 +1046,13 @@ function flash(text,color){
 function armSwing(vx,vy,label){
   SW.armed={vx:vx,vy:vy,t:now,label:label};
 }
+const CUT_TILT=.78;                      // 真下からの傾きがこれ（約38度）までならカット、超えたら流し
 const LOOP_MAX=620;                      // これより遅い上への動き（px/秒）はループ
 function armLoop(vx){ SW.armed={vx:vx||0,vy:-250,t:now,label:'ループドライブ',loop:true}; }
 function swingLabel(vx,vy){
   const top=-vy, sd=Math.abs(vx);
   if(sd>Math.abs(top)*1.2) return vx>0?'横回転（右へ）':'横回転（左へ）';
-  return top>0?'上回転（ドライブ）':sd>-top*.35?'流し':'カット';
+  return top>0?'上回転（ドライブ）':sd>-top*CUT_TILT?'流し':'カット';
 }
 // 左半分＝移動、右半分＝打つ（「自分で読む」の時）
 const receiving=()=>CFG.ctrl==='easy'&&((S.phase==='serve'&&S.server!=='me')||(S.phase==='play'&&R.serve&&R.hitter==='cpu'));

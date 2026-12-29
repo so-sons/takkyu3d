@@ -1332,8 +1332,6 @@ const ballMesh=new THREE.Mesh(new THREE.SphereGeometry(.028,20,14),new THREE.Mes
 scene.add(ballMesh);
 const ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.03,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.45}));
 ballShadow.rotation.x=-Math.PI/2; scene.add(ballShadow);
-const spinRing=new THREE.Mesh(new THREE.RingGeometry(.045,.056,32,1,0,Math.PI*1.35),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,side:THREE.DoubleSide}));
-scene.add(spinRing);
 const landRing=new THREE.Mesh(new THREE.RingGeometry(.04,.05,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6}));
 landRing.rotation.x=-Math.PI/2; scene.add(landRing);
 const hitMark=new THREE.Mesh(new THREE.RingGeometry(.05,.062,36),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.95,side:THREE.DoubleSide,depthTest:false}));
@@ -1538,17 +1536,6 @@ function render(dt){
   const hgt=Math.max(0,ball.z-gz);
   ballShadow.material.opacity=clamp(.5-hgt/500,.08,.5);
   ballShadow.scale.setScalar(1+hgt/400);
-  // 回転リング：回転の量だけを、回る速さと大きさで見せる（種類は色で教えない）
-  const vTop=ball.top+(ball.pend||0);   // サーブの上回転（自陣で弾むまで保留中）も表示する
-  const amt=Math.max(Math.abs(vTop),Math.abs(ball.side));
-  spinRing.visible=S.phase==='play'&&amt>.15;
-  if(spinRing.visible){
-    const sideMain=Math.abs(ball.side)>Math.abs(vTop);
-    spinRing.position.copy(ballMesh.position);
-    spinRing.quaternion.copy(camera.quaternion);
-    spinRing.rotateZ((sideMain&&ball.side>0?-1:1)*now*(4+amt*16));   // 横回転は曲がる向きに回る
-    spinRing.scale.setScalar(1+amt*.5);
-  }
   // 落下予測（相手の打球だけ）
   landRing.visible=!!(!MP.watch&&landPt&&S.phase==='play'&&R.hitter==='cpu'&&R.bOpp===0&&inTable(landPt.x,landPt.y)&&!(selfRead()&&(Math.abs(ball.side)>.12||Math.abs(ball.kn||0)>.25)));
   if(landRing.visible){ landRing.position.copy(V(landPt.x,landPt.y,0)); landRing.position.y+=.002; }

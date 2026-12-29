@@ -15,9 +15,6 @@
   --glass:rgba(14,17,22,.62);
   --rule:rgba(255,255,255,.14);
   --ball:#ff8a2b;
-  --spin-top:#4fd1a5;
-  --spin-back:#6aa8ff;
-  --spin-side:#e8c04a;
   --display:'Anton',Impact,'Arial Narrow',sans-serif;
   --body:'Zen Kaku Gothic New','Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;
   color-scheme:dark;
@@ -51,10 +48,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#120f10;color:var(--in
 .chip.on{color:#111;border-color:transparent}
 .chip.fore.on{background:#e65a4a}
 .chip.back.on{background:#d8dde2}
-.chip.top.on{background:var(--spin-top)}
-.chip.bsp.on{background:var(--spin-back)}
-.chip.sid.on{background:var(--spin-side)}
-.chip.rev.on{background:#e98bd0}
+.chip.top.on,.chip.bsp.on,.chip.sid.on,.chip.rev.on{background:var(--ink)}
 .next{font-size:10.5px;color:var(--ink-dim);margin-left:auto;white-space:nowrap}
 .next b{color:var(--ink)}
 .angrow{display:flex;align-items:center;gap:10px}
@@ -779,7 +773,9 @@ function strike(p,block){
   }
   sol.vz+=lift;
   // 回転の少ない球ほどぶれる（表ソフト・粒高）。狙った所には落ちるが、途中で揺れて、弾んだ後にそれる
-  const quiet=clamp(1-(Math.abs(top)+Math.abs(side))*.9,0,1), kn=rb.kn*quiet*(.75+Math.random()*.25);
+  // カットは、ナックルカットの時だけぶれる
+  const steady=stroke==='cut'&&!(isMe&&!rb.rev&&top>-.25);
+  const quiet=steady?0:clamp(1-(Math.abs(top)+Math.abs(side))*.9,0,1), kn=rb.kn*quiet*(.75+Math.random()*.25);
   const kb={kn:kn>.08?kn*(Math.random()<.5?-1:1):0,kp:Math.random()*Math.PI*2};
   if(kb.kn){
     const tf=Math.max(.2,(ty-ball.y)/sol.vy), am=kb.kn*KN_A/(KN_W*KN_W);
@@ -1542,13 +1538,12 @@ function render(dt){
   const hgt=Math.max(0,ball.z-gz);
   ballShadow.material.opacity=clamp(.5-hgt/500,.08,.5);
   ballShadow.scale.setScalar(1+hgt/400);
-  // 回転リング
+  // 回転リング：回転の量だけを、回る速さと大きさで見せる（種類は色で教えない）
   const vTop=ball.top+(ball.pend||0);   // サーブの上回転（自陣で弾むまで保留中）も表示する
   const amt=Math.max(Math.abs(vTop),Math.abs(ball.side));
   spinRing.visible=S.phase==='play'&&amt>.15;
   if(spinRing.visible){
     const sideMain=Math.abs(ball.side)>Math.abs(vTop);
-    spinRing.material.color.set(sideMain?0xe8c04a:vTop>0?0x4fd1a5:0x6aa8ff);
     spinRing.position.copy(ballMesh.position);
     spinRing.quaternion.copy(camera.quaternion);
     spinRing.rotateZ((sideMain&&ball.side>0?-1:1)*now*(4+amt*16));   // 横回転は曲がる向きに回る

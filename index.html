@@ -307,7 +307,7 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
       <div><h3>相手の回転</h3><div class="seg" data-key="cpuSp"><button type="button" data-val="0">弱</button><button type="button" data-val="1">中</button><button type="button" data-val="2">強</button></div></div>
     </div>
     <dl class="desc">
-      <dt>裏ソフト</dt><dd>回転をいちばんかけやすい標準のラバー。相手の回転の影響も素直に受けます。下回転を打つときは、回転が強いほど強く上に振らないとネットにかかり、よく切れた球はフルスイングでも上がりません。ループかツッツキを使ってください。</dd>
+      <dt>裏ソフト</dt><dd>回転をいちばんかけやすい標準のラバー。相手の回転の影響も素直に受けます。下回転を打つときは、回転が強いほど強く上に振らないとネットにかかり、とてもよく切れた球はフルスイングでも上がりません。ループかツッツキを使ってください。</dd>
       <dt>弾み</dt><dd>強いほど速く深い球が出ますが、狙いと打つタイミングのずれが大きく出てコントロールが難しくなります。</dd>
       <dt>回転</dt><dd>強いほど強い回転をかけられますが、相手の回転の影響を受けやすく、粒高で反転されると強い下回転になって返ってきます。弱いと回転はかけにくい代わりに、相手の回転の影響も受けにくくなります。</dd>
       <dt>表ソフト</dt><dd>自分で回転をかけるのは苦手。相手の回転に強く、下回転もそのまま弾いて打てます。速くて低い強打が得意です。回転の少ない球は、空中で左右にぶれ、弾んだ後にもそれます。</dd>
@@ -465,7 +465,7 @@ function solve(x0,y0,z0,tx,ty,top,side,spd){
   return {vx:(dx-.5*ax*t*t)/t,vy:dy/t,vz:vz};
 }
 // ぶれ球：空中で左右に揺れながら飛ぶ。kn＝ぶれの大きさ（符号は向き）、kp＝揺れの位相
-const KN_W=13.5, KN_A=40*KN_W*KN_W, KN_KICK=340;      // 揺れの速さ、揺れ幅（約16cm）、弾んだ後のそれ
+const KN_W=13.5, KN_A=31*KN_W*KN_W, KN_KICK=260;      // 揺れの速さ、揺れ幅（約12cm）、弾んだ後のそれ
 function knAcc(b,dt){ if(!b.kn) return 0; b.kp+=KN_W*dt; return b.kn*KN_A*Math.sin(b.kp); }
 const knDrift=b=>b.kn?b.kn*KN_A/KN_W*Math.cos(b.kp):0;   // 揺れをならした横の速さ＝vx+knDrift
 function bounceVel(b){
@@ -588,7 +588,7 @@ let LIFT_K=850;
 const SMASH_Z=105, CPU_SMASH_Z=92;   // これより高い球は叩ける
 const LOB_Y=878;                      // 自分がここより下がって当てるだけなら、ロビング
 // 持ち上げに必要な強さ。1 が「しっかり強く振り上げた」くらい。上限は無く、切れた球ほど大きい
-const liftNeed=(rb,inTop)=>Math.max(0,-inTop)*2.35*rb.bsp;
+const liftNeed=(rb,inTop)=>Math.max(0,-inTop)*1.8*rb.bsp;
 // 振り上げで持ち上げられる強さ：強く振るほど上がるが頭打ち。こすり上げるループがいちばん強い
 function liftPower(rb,vy,loop){
   const v=Math.max(0,-vy), w=loop?1.32:Math.min(.86,v/440*.86)+clamp((v-440)/330,0,1)*.24;
@@ -609,7 +609,7 @@ function incomingSpin(rb,inTop,power,pw,ty,dir,react,stroke){
   const b=-inTop;
   const need=b*1.6;
   // ツッツキは持ち上げ不要。カットは少し落ちる。当てるだけは弱い下回転まで。ドライブは振り上げの不足分だけ落ちる
-  const short=stroke==='push'?0:stroke==='block'?Math.max(0,need-.48)*rb.bsp:stroke==='lob'?Math.max(0,need-.55)*rb.bsp:
+  const short=stroke==='push'?0:stroke==='block'?Math.max(0,need-.56)*rb.bsp:stroke==='lob'?Math.max(0,need-.55)*rb.bsp:
     stroke==='cut'?Math.max(0,Math.min(need,1.15)-.45)*.8*rb.bsp:
     stroke==='smash'?Math.max(0,liftNeed(rb,inTop)-1.15)*.5:Math.max(0,liftNeed(rb,inTop)-power);
   const k=rb.bsp*react;
@@ -1571,7 +1571,7 @@ function render(dt){
       const st=stanceFor(me,c.x), ok=reachable(me,c.x,c.z);
       ui.next.innerHTML='';
       const b=document.createElement('b'); const T3='弱中強'; b.textContent=(st==='fore'?'フォア':'バック')+'・'+RUB[me.rub[st]].n+(me.rub[st]==='ura'&&(me.ura.bo!==1||me.ura.sp!==1)?'（弾'+T3[me.ura.bo]+'・回'+T3[me.ura.sp]+'）':'');
-      ui.next.append('次：',b,ok?(c.z>=SMASH_Z?'（スマッシュできる）':liftNeed(rubOf(me,st),ball.top)>1.1&&(R.bOpp>0||!selfRead())?'（よく切れた下回転）':''):'（届かない）');
+      ui.next.append('次：',b,ok?(c.z>=SMASH_Z?'（スマッシュできる）':liftNeed(rubOf(me,st),ball.top)>.98&&(R.bOpp>0||!selfRead())?'（よく切れた下回転）':''):'（届かない）');
     }
   }else if(MP.watch||S.phase!=='play') ui.next.textContent='';
   if(!MP.watch&&CFG.ctrl==='easy'&&S.phase==='play'&&R.hitter==='cpu'){

@@ -216,7 +216,7 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
     <ul id="mList">
       <li><b>左の親指</b>　すべらせてラケットを球の来る所へ。勝手には寄りません</li>
       <li><b>当てるだけ</b>　届けば返る（下がるとロビング）。強い下回転はネット</li>
-      <li><b>右の親指</b>　はじいて打つ。上＝ドライブ、下＝カット、横＝横回転、斜め下＝流し。<b>ゆっくり上へ</b>すべらせるとループ</li>
+      <li><b>右の親指</b>　はじいて打つ。上＝ドライブ、下＝カット、横＝横回転、斜め下＝流し。<b>下に引いてから上</b>、または<b>ゆっくり上</b>でループ</li>
       <li><b>ツッツキ</b>　右側を素早くタップ（左・中・右でコース）</li>
       <li><b>タイミング</b>　縮む輪が重なる瞬間にはじくとジャスト。黄色い輪は上にはじくとスマッシュ</li>
       <li><b>サーブ</b>　下＝下回転、上＝上回転、横＝横回転、タップ＝回転なし</li>
@@ -265,7 +265,7 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
       </div>
     </div>
     <dl class="desc">
-      <dt>かんたん</dt><dd>指で打つ瞬間と打ち方を決めます。上へはじくとドライブ、下へはじくとカット、横で横回転、斜め下で流し、素早いタップでツッツキ。上へゆっくりすべらせながら当てると、山なりで回転の強いループドライブになります。普通のドライブで上がらない下回転も持ち上がり、弾んだ後に低く伸びます。ただし、とても強く切れた下回転はループでも上がらないので、ツッツキで返してください。縮む輪が重なる瞬間にはじくとジャスト。早いとフォアは左へ・バックは右へ、遅いとその逆へそれ、球威も落ちます。高い球（輪が黄色）は、上へはじくとスマッシュになります。足元の帯は届く範囲で、緑なら次の球に届きます。</dd>
+      <dt>かんたん</dt><dd>指で打つ瞬間と打ち方を決めます。上へはじくとドライブ、下へはじくとカット、横で横回転、斜め下で流し、素早いタップでツッツキ。下に引いてから上へこすり上げる（速さは自由）か、上へゆっくりすべらせながら当てると、山なりで回転の強いループドライブになります。普通のドライブで上がらない下回転も持ち上がり、弾んだ後に低く伸びます。ただし、とても強く切れた下回転はループでも上がらないので、ツッツキで返してください。縮む輪が重なる瞬間にはじくとジャスト。早いとフォアは左へ・バックは右へ、遅いとその逆へそれ、球威も落ちます。高い球（輪が黄色）は、上へはじくとスマッシュになります。足元の帯は届く範囲で、緑なら次の球に届きます。</dd>
       <dt>全部自分で</dt><dd>左の親指を上下左右にすべらせて、前後左右とも自分で動きます。打った後も中央へ戻らず、置いた所に残ります。大きく後ろへ下がって当てるだけにすると、高く上がるロビングになります。短い球には前へ出てください（指を上へ）。得点の後は定位置に戻ります。</dd>
       <dt>左右だけ自分で</dt><dd>左右は自分で合わせます。前後は自動で、打った後は中央へ戻ります。どちらの設定でも、はじかなくてもラケットが届けば当たって返ります（ブロック）。強い下回転は、当てるだけだとネットにかかります。速い球や回転の強い球を当てるだけで返すと、浮いたりそれたりします。甘い球は相手が強く打ってきます。</dd>
       <dt>おまかせ</dt><dd>体は自動で球の所へ動き、何もしなくてもラケットが届けば返ります（ブロック）。はじくと回転を掛けて打てます。ただし相手のサーブを受ける時だけは、回転を読んで左の親指で自分で動きます。</dd>
@@ -670,7 +670,7 @@ function strike(p,block){
     if(rb.ctl>1){ tx+=(Math.random()*2-1)*28*(rb.ctl-1)*(.5+pw); ty+=(Math.random()*2-1)*36*(rb.ctl-1)*pw; }
     if(CFG.ctrl==='easy'){
       // 早い＝引っかけ（フォアは左・バックは右）、遅い＝振り遅れ（その逆）
-      const J=push||loop?.14:JUST, t=me.timing||0, err=Math.max(0,Math.abs(t)-J)*(push?.5:1);
+      const J=loop?.2:push?.14:JUST, t=me.timing||0, err=Math.max(0,Math.abs(t)-J)*(push?.5:1);
       const sg=(st==='fore'?1:-1)*(t<0?-1:1);
       tx+=sg*(err*650+err*err*2600)*rb.ctl;  // 少しのずれは軽く、大きなずれほど大きくそれる。弾むラバーほど大きい
       const loss=Math.min(.5,err*1.6);
@@ -1019,7 +1019,7 @@ function flash(text,color){
 function armSwing(vx,vy,label){
   SW.armed={vx:vx,vy:vy,t:now,label:label};
 }
-const LOOP_MAX=480;                      // これより遅い上への動き（px/秒）はループ
+const LOOP_MAX=620;                      // これより遅い上への動き（px/秒）はループ
 function armLoop(vx){ SW.armed={vx:vx||0,vy:-250,t:now,label:'ループドライブ',loop:true}; }
 function swingLabel(vx,vy){
   const top=-vy, sd=Math.abs(vx);
@@ -1041,13 +1041,18 @@ function feedSwipe(sw,dx,dy){
   sw.samples.push({t:t,x:sw.x,y:sw.y});
   while(sw.samples.length>2&&t-sw.samples[0].t>90) sw.samples.shift();
   // ゆっくり上へすべらせている間：進んだ距離と時間を覚える（下へ戻るか、止まったらやり直し）
-  if(dy>0||t-(sw.lt||0)>160){ sw.up=0; sw.ut=t; }
-  sw.lt=t; sw.up=(sw.up||0)-Math.min(0,dy);
+  if(dy>1.5){ if(sw.up>8) sw.dn=0; sw.dn=(sw.dn||0)+dy; sw.dt=t; }     // 下へ引いた距離
+  if(dy>1.5||t-(sw.lt||0)>160){ sw.up=0; sw.ux=0; sw.ut=t; }
+  sw.lt=t; sw.up=(sw.up||0)-Math.min(0,dy); sw.ux=(sw.ux||0)+dx;
+  // 下へ引いてから上へこすり上げる（V字）：速さに関係なくループ
+  if(!servePend&&sw.dn>=20&&t-sw.dt<500&&sw.up>=22&&sw.up>=sw.dn*.45&&sw.up>Math.abs(sw.ux)*.7){
+    armLoop(clamp(sw.ux/Math.max(.05,(t-sw.ut)/1000)*SWIPE_K,-300,300)); return;
+  }
   const a=sw.samples[0], b=sw.samples[sw.samples.length-1], dt=(b.t-a.t)/1000;
   if(dt<.016) return;
   const vx=(b.x-a.x)/dt, vy=(b.y-a.y)/dt, sp=Math.hypot(vx,vy);
   // ループドライブ：速いはじきの出だしと間違えないよう、上へ一定の時間すべらせ続けた時だけ
-  if(!servePend&&sp<LOOP_MAX&&sp>70&&-vy>Math.abs(vx)*1.2&&sw.up>=20&&t-sw.ut>=100){
+  if(!servePend&&sp<LOOP_MAX&&sp>70&&-vy>Math.abs(vx)*.9&&sw.up>=16&&t-sw.ut>=80){
     const a=SW.armed;
     if(!(a&&now-a.t<EARLY_MAX&&(a.push||Math.hypot(a.vx,a.vy)>=LOOP_MAX*SWIPE_K))) armLoop(vx*SWIPE_K);
     return;
@@ -1467,7 +1472,7 @@ function step(dt){
       const reach=reachable(p,ball.x,ball.z);
       if(R.wait==null) R.wait=now;                       // 打つべき瞬間
       const a=SW.armed&&!SW.armed.push&&now-SW.armed.t<=EARLY_MAX?SW.armed:null;
-      if(a&&reach){ me.timing=a.t>=R.wait?(a.t-R.wait):-(R.wait-a.t); strike(p); continue; }
+      if(a&&reach&&!(a.vy>0&&!a.loop&&hitFinger()&&now-a.t<.12&&now-R.wait<.07)){ me.timing=a.t>=R.wait?(a.t-R.wait):-(R.wait-a.t); strike(p); continue; }
       // 振らなくても、ラケットが届いていれば当たって返る（右の指が触れている間は、はじくのを待つ）
       // 速い球は、通り過ぎる距離でも区切る（ラケットのずっと後ろで当たらないように）
       if(reach&&(now-R.wait>(hitFinger()?LATE_MAX:JUST)||aheadOf(p,ball.y)<-(hitFinger()?90:30)||!reachable(p,ball.x+ball.vx*.03,ball.z+ball.vz*.03))){ me.timing=0; strike(p,true); continue; }

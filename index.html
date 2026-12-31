@@ -156,6 +156,74 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
   .sheet .card{max-width:720px;max-height:96%}
 }
 
+/* ---- 練習モード ---- */
+.mbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;pointer-events:auto}
+.mbtns[hidden]{display:none}
+.msg:has(#mBtns:not([hidden])){z-index:4}
+.msg:has(#mBtns:not([hidden])) .box{background:rgba(12,14,18,.9)}
+body:has(#mBtns:not([hidden])) .zones.on{display:none}   /* はじめの画面では、親指の目印を出さない */
+.mbtns button{min-height:36px;padding:6px 16px;font-size:13px;background:rgba(255,255,255,.06)}
+.mbtns .main,.learn .main{background:var(--ball);border-color:var(--ball);color:#1a1206}
+.drill{position:fixed;left:50%;top:6px;transform:translateX(-50%);width:min(400px,94vw);z-index:4;display:flex;flex-direction:column;gap:4px;
+  background:rgba(12,14,18,.8);border:1px solid var(--rule);border-radius:10px;padding:7px 10px;pointer-events:none}
+.drill[hidden]{display:none}
+.drill .r1{display:flex;align-items:center;gap:8px}
+.drill .ttl{font-weight:900;font-size:14px;white-space:nowrap}
+.drill .num{font-size:10.5px;color:var(--ink-dim);white-space:nowrap}
+.drill .pips{margin-left:auto;display:flex;gap:4px;align-items:center;font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.drill .pips i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ball)}
+.drill .pips i.on{background:var(--ball)}
+.drill .how{font-size:12px;line-height:1.5;color:#dfe5ea}
+.drill .how b{color:var(--ball)}
+.drill .fb{font-size:12px;font-weight:700;min-height:1.4em;line-height:1.4;color:#e8c04a}
+.drill .fb.ok{color:#4fd1a5}
+.drillbar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:5;display:flex;gap:5px;background:rgba(12,14,18,.82);
+  border:1px solid var(--rule);border-radius:999px;padding:4px 6px}
+.drillbar[hidden]{display:none}
+.drillbar.exit{left:auto;right:max(10px,env(safe-area-inset-right));bottom:auto;top:48px;transform:none}
+.drillbar button{font-size:12px;min-height:34px;padding:0 10px;white-space:nowrap}
+.sheet.open~.drill,.sheet.open~.drillbar{display:none}
+.practice .hud.top{display:none}
+.practice .servepos{bottom:56px;top:auto}
+@media (orientation:portrait){ .drill{top:8px} .drillbar{bottom:206px} .drillbar.exit{bottom:auto;top:112px} .practice .servepos{bottom:252px} }
+@media (orientation:landscape) and (max-height:560px){ .drill{width:min(370px,calc(100vw - 330px));padding:5px 10px;gap:2px} .drill .how{font-size:11.5px} .practice .servepos{bottom:54px} }
+/* お手本の指：右の親指の場所で動きを見せる */
+.demo{position:fixed;left:75%;top:45%;transition:opacity .1s;width:0;height:0;z-index:3;pointer-events:none}
+.demo.left{left:20%}
+.demo[hidden]{display:none}
+.demo .fing{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;border:2px solid var(--ball);background:rgba(255,138,43,.35)}
+.demo.off{opacity:0}
+.demo .cap{position:absolute;top:76px;left:-90px;width:180px;text-align:center;font-size:12px;font-weight:700;text-shadow:0 1px 5px #000}
+.demo .ring{position:absolute;width:64px;height:64px;margin:-32px;opacity:0}
+.demo .ring circle{fill:none;stroke:#fff;stroke-width:4;stroke-dasharray:176;stroke-dashoffset:176;transform:rotate(-90deg);transform-origin:center}
+.demo.up .fing{animation:dUp 1.6s infinite}
+.demo.down .fing{animation:dDown 1.6s infinite}
+.demo.hold .fing{animation:dHold 2.4s infinite}
+.demo.hold .ring{transform:translateY(50px);animation:dRing 2.4s infinite}
+.demo.hold .ring circle{animation:dFill 2.4s infinite linear}
+.demo.vee .fing{animation:dVee 1.8s infinite}
+.demo.tap .fing{animation:dTap 1.4s infinite}
+.demo.side .fing{animation:dSide 1.6s infinite}
+.demo.diag .fing{animation:dDiag 1.6s infinite}
+.demo.move .fing{animation:dMove 2.6s infinite ease-in-out}
+@keyframes dUp{0%{transform:translateY(50px);opacity:0}15%,30%{transform:translateY(50px);opacity:1}45%{transform:translateY(-50px);opacity:1}55%,100%{transform:translateY(-60px);opacity:0}}
+@keyframes dDown{0%{transform:translateY(-50px);opacity:0}15%,30%{transform:translateY(-50px);opacity:1}45%{transform:translateY(50px);opacity:1}55%,100%{transform:translateY(60px);opacity:0}}
+@keyframes dHold{0%{transform:translateY(-50px);opacity:0}10%,20%{transform:translateY(-50px);opacity:1}30%,88%{transform:translateY(50px);opacity:1}96%,100%{transform:translateY(50px);opacity:0}}
+@keyframes dRing{0%,30%{opacity:0}33%,88%{opacity:1}96%,100%{opacity:0}}
+@keyframes dFill{0%,32%{stroke-dashoffset:176}60%,100%{stroke-dashoffset:0}}
+@keyframes dVee{0%{transform:translateY(-20px);opacity:0}12%,22%{transform:translateY(-20px);opacity:1}40%{transform:translateY(45px);opacity:1}58%{transform:translateY(-60px);opacity:1}68%,100%{transform:translateY(-70px);opacity:0}}
+@keyframes dTap{0%,25%{transform:scale(1.5);opacity:0}35%,45%{transform:scale(.85);opacity:1}60%,100%{transform:scale(1.5);opacity:0}}
+@keyframes dSide{0%{transform:translateX(-55px);opacity:0}15%,30%{transform:translateX(-55px);opacity:1}45%{transform:translateX(55px);opacity:1}55%,100%{transform:translateX(65px);opacity:0}}
+@keyframes dDiag{0%{transform:translate(-50px,-22px);opacity:0}15%,30%{transform:translate(-50px,-22px);opacity:1}45%{transform:translate(50px,40px);opacity:1}55%,100%{transform:translate(58px,46px);opacity:0}}
+@keyframes dMove{0%,100%{transform:translateX(-50px)}50%{transform:translateX(50px)}}
+.cue{position:fixed;left:75%;top:42%;transform:translate(-50%,0);z-index:4;font-weight:900;font-size:26px;color:var(--ball);text-shadow:0 2px 10px #000;pointer-events:none;white-space:nowrap}
+.cue[hidden]{display:none}
+.learn .card{gap:12px}
+.lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:7px}
+.lessons button{border-radius:9px;min-height:44px;text-align:left;font-size:12.5px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.lessons button i{font-style:normal;color:#4fd1a5}
+@media (prefers-reduced-motion:reduce){ .demo .fing,.demo .ring,.demo .ring circle{animation-duration:4s!important} }
+
 /* ---- 縦持ちの案内 ---- */
 .rotate{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;
   background:rgba(12,14,18,.96);text-align:center;padding:30px}
@@ -210,19 +278,21 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
     <ul id="mList">
       <li><b>左の親指</b>　すべらせてラケットを球の来る所へ。勝手には寄りません</li>
       <li><b>当てるだけ</b>　届けば返る（下がるとロビング）。強い下回転はネット</li>
-      <li><b>右の親指</b>　はじいて打つ。上＝ドライブ、下＝カット、<b>下へ振って離さず止める</b>とナックルカット、横＝横回転、斜め下＝流し。<b>下に引いてから上</b>、または<b>ゆっくり上</b>でループ</li>
+      <li><b>右の親指</b>　はじいて打つ。上＝ドライブ、下＝カット、<b>下へ振って0.5秒以上離さない</b>とナックルカット、横＝横回転、斜め下＝流し。<b>下に引いてから上</b>、または<b>ゆっくり上</b>でループ</li>
       <li><b>ツッツキ</b>　右側を素早くタップ（左・中・右でコース）</li>
-      <li><b>タイミング</b>　縮む輪が重なる瞬間が、球の当たる時。その前にはじいておく。黄色い輪は上にはじくとスマッシュ</li>
+      <li><b>タイミング</b>　輪が重なる少し前にはじく。黄色い輪は上にはじくとスマッシュ</li>
       <li><b>サーブ</b>　下＝下回転、上＝上回転、横＝横回転、タップ＝回転なし</li>
       <li><b>PC</b>　矢印キーで打つ、A・Dで移動、Z・X・Cでツッツキ、Vでループ、Bでナックルカット</li>
     </ul>
-    <div class="hint" id="mHint">タップ / スペースで開始</div>
+    <div class="mbtns" id="mBtns"><button type="button" class="main" id="goMatch">試合をする</button><button type="button" id="goTut">チュートリアル</button><button type="button" id="goDrill">練習場</button></div>
+    <div class="hint" id="mHint">タップ / スペースで試合開始</div>
   </div>
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
   <div class="card">
     <h2 id="setTitle">設定・対戦</h2>
+    <div class="mbtns" style="justify-content:flex-start"><button type="button" id="setLearn">練習モード（チュートリアル・練習場）</button></div>
     <div class="mpbox" id="mpBox">
       <h3>スマホで対戦</h3>
       <div class="mpstatus" id="mpStatus">対戦機能に接続しています…</div>
@@ -267,8 +337,9 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
       <dt>全部自分で</dt><dd>左の親指を上下左右にすべらせて、前後左右とも自分で動きます。打った後も中央へ戻らず、置いた所に残ります。大きく後ろへ下がって当てるだけにすると、高く上がるロビングになります。短い球には前へ出てください（指を上へ）。得点の後は定位置に戻ります。</dd>
       <dt>左右だけ自分で</dt><dd>左右は自分で合わせます。前後は自動で、打った後は中央へ戻ります。どちらの設定でも、はじかなくてもラケットが届けば当たって返ります（ブロック）。ブロックは相手の球が速いほど速く返り、弾んで上がってくる途中で当てるライジングならもっと速くなります。強い下回転は、当てるだけだとネットにかかります。速い球や回転の強い球を当てるだけで返すと、浮いたりそれたりします。甘い球は相手が強く打ってきます。</dd>
       <dt>おまかせ</dt><dd>体は自動で球の所へ動き、何もしなくてもラケットが届けば返ります（ブロック）。はじくと回転を掛けて打てます。ただし相手のサーブを受ける時だけは、回転を読んで左の親指で自分で動きます。</dd>
-      <dt>カット</dt><dd>速く切るほど強い下回転になり、ドライブやループをカットすると相手の回転も上乗せされて、さらに切れます。下へ振って指を離すと切れたカット、<b>離さずに止める</b>と、ほとんど切れないナックルカットです。止めている間は構えたまま待てるので、早めに振っても合います。ゆっくり下へすべらせながら当てても出ます。同じ振りに見えて回転が違うので、混ぜると相手が浮かせたり、ネットにかけたりします。</dd>
+      <dt>カット</dt><dd>速く切るほど強い下回転になり、ドライブやループをカットすると相手の回転も上乗せされて、さらに切れます。下へ振って指を離すと切れたカット、下ろした後に<b>0.5秒以上離さずにいる</b>と、ほとんど切れないナックルカットです。離さない間は構えたまま待てるので、早めに振っても合います。同じ振りに見えて回転が違うので、混ぜると相手が浮かせたり、ネットにかけたりします。</dd>
       <dt>構える位置</dt><dd>「後ろ（カットマン）」にすると、台から下がって構え、短い球にだけ前へ出ます。下がっている時は、当てるだけでも軽いカットで返ります。</dd>
+      <dt>練習モード</dt><dd>チュートリアルでは、移動・ドライブ・ツッツキ・カット・ナックルカット・ループ・スマッシュ・横回転・流し・ライジングブロック・曲がる球・サーブを順番に覚えられます。練習場では、好きな技を選んで何度でも打てます。試合の途中で始めた時は、終わると続きに戻ります。対戦・観戦中は使えません。</dd>
       <dt>観戦</dt><dd>部屋番号を入れて「番号で観戦」を押すと、対戦中の2人の試合を見られます。視点は、横から・それぞれの選手の後ろから選べます。</dd>
       <dt>マニュアル</dt><dd>ドラッグで体を動かし、当たる瞬間の動きがそのまま振りになります。</dd>
       <dt>角度 自動</dt><dd>横回転に合わせてラケットの角度を自動で直します。手動にすると、自分でゲージの黄色い目盛りに合わせます。</dd>
@@ -320,6 +391,25 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
   </div>
 </div>
 
+<div class="sheet learn" id="learn" role="dialog" aria-modal="true" aria-labelledby="learnTitle">
+  <div class="card">
+    <h2 id="learnTitle">練習モード</h2>
+    <div class="desc">チュートリアルは、技を1つずつ順番に覚えます（2回成功で次へ）。練習場は、好きな技を選んで何度でも練習できます。</div>
+    <div class="seg"><button type="button" class="main" id="tutStart">チュートリアルを始める</button><button type="button" id="tutTop" hidden>最初から</button></div>
+    <h3 style="margin:4px 0 0">練習場</h3>
+    <div class="lessons" id="lessons"></div>
+    <div class="seg"><button type="button" id="closeLearn">閉じる</button></div>
+  </div>
+</div>
+<div class="drill" id="drill" hidden>
+  <div class="r1"><span class="ttl" id="dTtl"></span><span class="num" id="dNum"></span><span class="pips" id="dPips"></span></div>
+  <div class="how" id="dHow"></div>
+  <div class="fb" id="dFb" aria-live="polite"></div>
+</div>
+<div class="drillbar" id="drillBar" hidden><button type="button" id="dPrev" aria-label="前の技">◀</button><button type="button" id="dSpeed" aria-label="球の速さ">ゆっくり</button><button type="button" id="dNext" aria-label="次の技">▶</button></div>
+<div class="drillbar exit" id="drillExit" hidden><button type="button" id="dList">一覧</button><button type="button" id="dQuit">終わる</button></div>
+<div class="demo" id="demo" hidden><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/></svg><div class="fing"></div><div class="cap" id="demoCap"></div></div>
+<div class="cue" id="cue" hidden></div>
 <div class="judge" id="judge" aria-live="polite"></div>
 <div class="servepos" id="servePos" hidden><span>出す位置</span><button type="button" data-x="10">左</button><button type="button" data-x="200">中央</button><button type="button" data-x="390">右</button></div>
 
@@ -404,6 +494,7 @@ const ball={x:230,y:760,z:40,vx:0,vy:0,vz:0,top:0,side:0};
 let S={me:0,cpu:0,lv:1,server:'me',phase:'ready',rally:0,best:0};
 let R={hitter:null,bOwn:0,bOpp:0,serve:false,tried:{me:false,cpu:false}};
 let path=[], landPt=null, now=0, audio=null, keys={};
+let PR={on:false};                      // 練習モード（本体は下の方）
 
 /* ---------------- UI ---------------- */
 const $=id=>document.getElementById(id);
@@ -418,7 +509,8 @@ function paintUI(){
 }
 function message(big,small,hint,soft){
   ui.msg.classList.toggle('soft',!!soft);
-  if(big===null){ ui.msg.classList.remove('show'); return; }
+  $('mBtns').hidden=true;                 // はじめの画面のボタンは、案内が変わったら必ずしまう
+  if(big===null||PR.on){ ui.msg.classList.remove('show'); return; }   // 練習中は、専用の案内だけを出す
   ui.big.textContent=big; ui.small.textContent=small||''; ui.hint.textContent=hint||'';
   ui.small.style.display=small?'':'none';
   ui.list.style.display='none';
@@ -633,7 +725,7 @@ function strike(p,block){
   const inTop=ball.top, inSide=ball.side, inKn=Math.abs(ball.kn||0), cap=rb.cap, inSpeed=Math.hypot(ball.vx,ball.vy);
   // ブロックは相手の球の勢いで返る：受けた球が速いほど速く、弾んで上がってくる途中（ライジング）で当てるとさらに速い
   const heat=clamp((inSpeed-450)/950,0,1), rising=clamp((ball.vz-20)/200,0,1);
-  let attack=false;
+  let attack=false, usedSw=null;
   let top,side,pw,tx,ty,lift,short=0,pop=0,push=false,stroke='drive',kind='';
   if(isMe){
     // タップ（ツッツキ）の予約があれば最優先
@@ -643,6 +735,7 @@ function strike(p,block){
     else if(tapped){ sw=tapped; SW.armed=null; }
     else if(CFG.ctrl==='easy'){ sw=takeSwing(); }
     else sw={vx:p.svx,vy:p.svy};
+    usedSw=sw;
     // ループ：ゆっくりこすり上げるので、振りは遅くても回転はいちばん掛かる
     const loop=!block&&!!sw.loop;
     // カットマンの構えで下がっている時は、当てるだけでも軽いカットになる
@@ -650,7 +743,7 @@ function strike(p,block){
     if(softCut) sw.vy=.68*440;
     // 親指は弧を描くので、少し斜めの振り下ろしはまっすぐ切ったものとして扱う（左右の狙いだけ残す）
     const straight=!block&&!tapped&&sw.vy>0&&Math.abs(sw.vx)<=sw.vy*CUT_TILT;
-    if(straight&&!sw.kn) sw=Object.assign({},sw,{vy:Math.hypot(sw.vx,sw.vy)});
+    if(straight&&!sw.kn) sw=Object.assign({},sw,{vy:Math.max(CUT_MIN*440,Math.hypot(sw.vx,sw.vy))});
     const ownTop=tapped?-.65:loop?1:clamp(-sw.vy/440,-1,1), ownSide=tapped?0:clamp(sw.vx/440,-1,1)*(straight?.15:1);
     pw=tapped?.28:clamp(Math.max(Math.hypot(sw.vx,sw.vy)/700,.24),0,1);
     if(block) pw=.3;
@@ -684,7 +777,7 @@ function strike(p,block){
       ty-=heat*(rb.rev?28:56);
       if(!rb.rev&&inTop>-.1) top=clamp(top+(heat*.55+rising*.35)*(.45+rb.gen*.55),-cap,cap);
     }
-    kind=stroke==='lob'?'ロビング':block&&stroke!=='cut'?(rising>.35?'ライジングブロック':'ブロック'):stroke==='smash'?'スマッシュ':push?'ツッツキ':stroke==='cut'?(!straight&&Math.abs(ownSide)>.35?'流し':!rb.rev&&top>-.25?'ナックルカット':top<-1.02?'よく切れたカット':p.y<840&&inTop>.15?'カットブロック':'カット'):loop?'ループ':'';
+    kind=stroke==='lob'?'ロビング':block&&stroke!=='cut'?(rising>.35?'ライジングブロック':'ブロック'):stroke==='smash'?'スマッシュ':push?'ツッツキ':stroke==='cut'?(!straight&&Math.abs(ownSide)>.35?'流し':sw.kn&&!rb.rev?'ナックルカット':top<-1.02?'よく切れたカット':p.y<840&&inTop>.15?'カットブロック':'カット'):loop?'ループ':'';
     ({ty,lift,short,pop}=incomingSpin(rb,inTop,liftPower(rb,sw.vy,loop),pw,ty,dir,1,stroke));
     if(push&&ball.z>95){ const hp=Math.min(1,(ball.z-95)/60); lift+=hp*260; ty+=dir*hp*120; pop+=hp; }  // 高い球をツッツくと浮く
     tx+=sideDeviation(p,st,inSide);
@@ -792,6 +885,7 @@ function strike(p,block){
   computePath();
   if(isMe) planCpu(true);
   if(isMe&&MP.on) MP.sendShot(false);
+  if(isMe&&PR.on) PR.hit({stroke:stroke,kind:kind,block:!!block,kn:!!(usedSw&&usedSw.kn),vx:usedSw?usedSw.vx:0,vy:usedSw?usedSw.vy:0,short:short,pop:pop});
 }
 
 /* ---------------- サーブ ---------------- */
@@ -875,12 +969,14 @@ function serveLaunch(sw){
   blip(620,.05,.11);
   computePath();
   if(own==='me') planCpu(true);
+  if(PR.on) PR.served(spin);
   if(MP.on) MP.sendShot(true);
 }
 
 /* ---------------- 得点・進行 ---------------- */
 function point(who,why){
   if(S.phase!=='play') return;
+  if(PR.on){ PR.ended(who,why); return; }
   if(MP.on){ MP.judge(who,why); return; }   // 対戦中は、受ける側（最後に打っていない側）が判定する
   S[who]++; S.best=Math.max(S.best,S.rally);
   blip(who==='me'?680:170,.2,.13); paintUI();
@@ -946,7 +1042,8 @@ function newGame(){
 }
 function act(fromKey){
   wake();
-  if(ui.sheet.classList.contains('open')||MP.watch) return;
+  if(ui.sheet.classList.contains('open')||$('learn').classList.contains('open')||MP.watch) return;
+  if(PR.on&&S.phase!=='serve') return;
   if(MP.on&&S.phase==='over'){ MP.restart(); return; }
   if(MP.on&&S.phase==='ready') return;
   if(S.phase==='ready'||S.phase==='over'){ newGame(); return; }
@@ -974,6 +1071,7 @@ function judgeBounce(){
     if(!(R.serve&&R.bOwn===1&&R.bOpp===0)) point(opp,'自陣に落ちた');
   }else{
     R.bOpp++;
+    if(PR.on&&h==='me'){ computePath(); PR.ended('me','in'); return true; }
     if(R.bOpp>=2) point(h,'ツーバウンド');
   }
   computePath();
@@ -1046,27 +1144,21 @@ function armSwing(vx,vy,label){
 const CUT_TILT=.78;                      // 真下からの傾きがこれ（約38度）までならカット、超えたら流し
 const LOOP_MAX=620;                      // これより遅い上への動き（px/秒）はループ
 function armLoop(vx){ SW.armed={vx:vx||0,vy:-250,t:now,label:'ループドライブ',loop:true}; }
-const KNUCKLE_MAX=600;                   // これより遅い下への動き（px/秒）は、切らないカット
+const CUT_MIN=.72;                       // ナックル以外のカットの、いちばん弱い切り方
 function armKnuckle(vx){ SW.armed={vx:clamp(vx||0,-150,150),vy:220,t:now,label:'ナックルカット',kn:true}; }
-// 切って止める：下へ振った後、指を離せば切れたカット、離さずに止めればナックルカット。止めている間は構えたまま待てる
-const STILL=.07;                         // 指がこれだけ止まっていたら「止めた」とみなす（秒）
-const HOLD_KEEP=.2;                      // これより長く止めていたら、当たる前に離してもナックルのまま（秒）
-const stillFor=sw=>sw.at?(performance.now()-sw.at)/1000:0;
+// ナックルカット：下へ振った後、0.5秒以上指を離していなければナックル。それより短ければ、どんな振りでも切れたカット
+// 離さずにいる間は構えたまま待てる（早めに振っておいてよい）
+const HOLD_KN=.5;
 const srcFinger=a=>{ if(a&&a.src) for(const f of fingers.values()) if(f.sw===a.src&&f.down) return f; return null; };
 const isCutSwing=a=>!a.push&&!a.loop&&a.vy>0&&Math.abs(a.vx)<=a.vy;
 function holdSwing(){
   const a=SW.armed;
-  if(servePend||!a||!isCutSwing(a)||!srcFinger(a)||stillFor(a.src)<STILL) return;
-  if(!a.held){
-    const cut=a.cut||(a.kn?null:{vx:a.vx,vy:a.vy,label:a.label});
-    armKnuckle(a.vx); Object.assign(SW.armed,{src:a.src,cut:cut,held:true});
+  if(servePend||!a||!isCutSwing(a)||!srcFinger(a)) return;
+  if(!a.kn&&performance.now()-a.src.cutAt>=HOLD_KN*1000){
+    armKnuckle(a.vx); SW.armed.src=a.src;
+    if(S.phase==='play'&&R.hitter==='cpu') flash('ナックルの構え','#cfd6dc');
   }
   SW.armed.t=now;
-}
-function releaseSwing(sw){
-  const a=SW.armed;
-  if(!a||a.src!==sw||!a.kn||!a.cut||(a.held&&stillFor(sw)>HOLD_KEEP)) return;
-  SW.armed={vx:a.cut.vx,vy:a.cut.vy,t:a.t,label:a.cut.label,src:sw};
 }
 function swingLabel(vx,vy){
   const top=-vy, sd=Math.abs(vx);
@@ -1086,7 +1178,6 @@ function feedSwipe(sw,dx,dy){
   sw.x+=dx; sw.y+=dy;
   const t=performance.now();
   sw.samples.push({t:t,x:sw.x,y:sw.y});
-  if(sw.at==null||Math.hypot(sw.x-sw.ax,sw.y-sw.ay)>5){ sw.ax=sw.x; sw.ay=sw.y; sw.at=t; }   // 指が止まった時刻
   while(sw.samples.length>2&&t-sw.samples[0].t>90) sw.samples.shift();
   // ゆっくり上へすべらせている間：進んだ距離と時間を覚える（下へ戻るか、止まったらやり直し）
   if(dy>1.5){ if(sw.up>8) sw.dn=0; sw.dn=(sw.dn||0)+dy; sw.dt=t; }     // 下へ引いた距離
@@ -1105,22 +1196,15 @@ function feedSwipe(sw,dx,dy){
     if(!(a&&now-a.t<EARLY_MAX&&(a.push||Math.hypot(a.vx,a.vy)>=LOOP_MAX*SWIPE_K))) armLoop(vx*SWIPE_K);
     return;
   }
-  // ゆっくり下へすべらせながら当てても、切らないカット（ナックル）になる。中くらいの速さなら、離した時はふつうのカット
-  // すべらせている間はずっと構え直すので、早めに始めても合う。速く振った後の減速では上書きしない
-  if(!servePend&&sp<KNUCKLE_MAX&&sp>60&&vy>0&&Math.abs(vx)<=vy*(sp<320?1.1:CUT_TILT)&&sw.dn>=10){
-    const a=SW.armed;
-    if(a&&a.held&&a.src===sw) return;
-    if(!a||a.kn||now-a.t>=EARLY_MAX){
-      let cut=a&&a.src===sw&&a.cut||null;
-      if(sp>=320&&(!cut||vy*SWIPE_K>cut.vy)) cut={vx:vx*SWIPE_K,vy:vy*SWIPE_K,label:swingLabel(vx,vy)};
-      armKnuckle(vx*SWIPE_K); SW.armed.src=sw; SW.armed.cut=cut;
-    }
-    return;
+  // ゆっくり下ろしても、カットはカット（切れ方は控えめ）。止めている間の指の揺れでは、振り直しにしない
+  const held=SW.armed&&SW.armed.src===sw&&isCutSwing(SW.armed);
+  if(!servePend&&sp<320&&sp>70&&vy>0&&Math.abs(vx)<=vy*1.1&&sw.dn>=16&&!(SW.armed&&now-SW.armed.t<EARLY_MAX)){
+    armSwing(vx*SWIPE_K,CUT_MIN*440,'カット'); SW.armed.src=sw; sw.cutAt=t; return;
   }
-  if(sp<320) return;
+  if(sp<320||held&&Math.hypot(b.x-a.x,b.y-a.y)<14) return;
   // 同じはじきの中では、いちばん速い瞬間を残す
   if(SW.armed&&now-SW.armed.t<.15&&sp*SWIPE_K<Math.hypot(SW.armed.vx,SW.armed.vy)) return;
-  armSwing(vx*SWIPE_K,vy*SWIPE_K,swingLabel(vx,vy)); SW.armed.src=sw;
+  armSwing(vx*SWIPE_K,vy*SWIPE_K,swingLabel(vx,vy)); SW.armed.src=sw; if(vy>0) sw.cutAt=t;
 }
 function takeSwing(){
   const a=SW.armed; SW.armed=null;
@@ -1152,7 +1236,6 @@ stage.addEventListener('pointermove',e=>{
 stage.addEventListener('pointerup',e=>{
   const f=fingers.get(e.pointerId); fingers.delete(e.pointerId);
   if(f&&f.zone==='move') thumb.style.display='none';
-  if(f&&f.zone!=='move') releaseSwing(f.sw);
   // ほとんど動かさず素早く離した＝タップ（移動側は除く）
   if(!servePend&&f&&f.zone!=='move'&&f.far<12&&performance.now()-f.ms<240)
     armPush(document.pointerLockElement===stage?230:tapTarget(f.x0),f.t);
@@ -1168,6 +1251,7 @@ stage.addEventListener('wheel',e=>{ e.preventDefault(); setAng(me.ang+(e.deltaY>
 ui.msg.addEventListener('pointerdown',()=>act());
 addEventListener('keydown',e=>{
   if(e.target&&e.target.tagName==='INPUT'&&e.target.type!=='range') return;
+  if((e.key===' '||e.key==='Enter')&&e.target&&e.target.tagName==='BUTTON') return;   // ボタンを押す操作はボタンに任せる
   const k=e.key.length===1?e.key.toLowerCase():e.key;
   if(S.phase==='serve'&&S.server==='me'&&k.startsWith('Arrow')&&!ui.sheet.classList.contains('open')){
     e.preventDefault(); if(e.repeat) return;
@@ -1188,7 +1272,7 @@ addEventListener('keydown',e=>{
   if(k==='b'&&!e.repeat&&S.phase==='play') armKnuckle(0);
   if(k==='a'||k==='d'||k==='w'||k==='s') keys[k]=1;
   if(k===' '||k==='Spacebar'){ act(true); e.preventDefault(); }
-  if(k==='Escape'&&ui.sheet.classList.contains('open')) closeSheet();
+  if(k==='Escape'){ if(ui.sheet.classList.contains('open')) closeSheet(); else if($('learn').classList.contains('open')) PR.closeList(); }
 });
 addEventListener('keyup',e=>{ const k=e.key.length===1?e.key.toLowerCase():e.key; keys[k]=0; });
 ui.ang.addEventListener('input',()=>setAng(+ui.ang.value*Math.PI/180));
@@ -1217,14 +1301,14 @@ function slide(du,dv){
   if(freeMove()) foot.y=clamp((foot.y??body.y)+(dv||0),me.ylo,S.phase==='serve'&&S.server==='me'?850:me.yhi);
 }
 // 自分のサーブは打つ位置を選べる。相手のサーブ待ちも動ける
-function canSlide(){ return S.phase==='play'||(S.phase==='serve'&&split()); }
+function canSlide(){ return S.phase==='play'||PR.on||(S.phase==='serve'&&split()); }
 function hitFinger(){ for(const f of fingers.values()) if(f.down&&f.zone!=='move') return true; return false; }
 function holding(){ if(keys.a||keys.d||keys.w||keys.s) return true; for(const f of fingers.values()) if(f.down&&f.moving) return true; return false; }
 function footManual(){ return split()&&canSlide()&&foot.x!=null; }
 
 /* ---------------- 設定 ---------------- */
 const CFG={lv:'1',meFore:'ura',meBack:'ura',cpuFore:'ura',cpuBack:'ura',meBo:'1',meSp:'1',cpuBo:'1',cpuSp:'1',ctrl:'easy',angMode:'auto',read:'self',gain:'1',pos:'0'};
-const backStance=()=>CFG.pos==='1';               // 台から下がって構える（カットマン）
+const backStance=()=>CFG.pos==='1'&&!(PR.on&&PR.near);               // 台から下がって構える（カットマン）
 const homeY=()=>backStance()&&CFG.ctrl==='easy'?885:800;
 function applyCfg(){
   S.lv=+CFG.lv;
@@ -1248,11 +1332,11 @@ document.querySelectorAll('.seg[data-key]').forEach(g=>{
 try{ const m=localStorage.getItem('tt-move'); if(['free','self','auto'].includes(m)) CFG.read=m;
   const g=localStorage.getItem('tt-gain'); if(['0','1','2'].includes(g)) CFG.gain=g;
   if(localStorage.getItem('tt-pos')==='1') CFG.pos='1'; }catch(e){}
-function openSheet(){ ui.sheet.classList.add('open'); if(document.exitPointerLock&&document.pointerLockElement) document.exitPointerLock(); $('closeSet').focus({preventScroll:true}); ui.sheet.querySelector('.card').scrollTop=0; }
+function openSheet(){ if(PR.refresh) PR.refresh(); ui.sheet.classList.add('open'); if(document.exitPointerLock&&document.pointerLockElement) document.exitPointerLock(); $('closeSet').focus({preventScroll:true}); ui.sheet.querySelector('.card').scrollTop=0; }
 function closeSheet(){ ui.sheet.classList.remove('open'); }
 $('openSet').addEventListener('click',openSheet);
 $('closeSet').addEventListener('click',closeSheet);
-$('restart').addEventListener('click',()=>{ closeSheet(); wake(); if(MP.watch) return; if(MP.on) MP.restart(); else newGame(); });
+$('restart').addEventListener('click',()=>{ closeSheet(); wake(); if(MP.watch) return; if(PR.on) PR.quit(true); if(MP.on) MP.restart(); else newGame(); });
 ui.sheet.addEventListener('click',e=>{ if(e.target===ui.sheet) closeSheet(); });
 
 /* ================================================================
@@ -1473,7 +1557,7 @@ function step(dt){
   if(MP.on){ MP.moveOpp(dt); }
   else{
   // 反応するまでは中央へ戻る動きを続け、反応したら打つ位置へ
-  const go=S.phase==='play'&&R.hitter==='me'&&now-(R.t0||0)>=lv.delay;
+  const go=!PR.on&&S.phase==='play'&&R.hitter==='me'&&now-(R.t0||0)>=lv.delay;
   moveBody(cpu,go?cpu.tx:230,go?cpu.ty:0,lv.vmax,FOOT.acc,dt);
   cpu.x=clamp(cpu.x,-60,520); cpu.y=clamp(cpu.y,cpu.ylo,cpu.yhi);
   let ca=0;
@@ -1509,7 +1593,7 @@ function step(dt){
   if(S.phase!=='play') return;
 
   // --- 打球：相手の打球が自陣でワンバウンドしてから、体の前の打球面に来たら ---
-  for(const p of (MP.watch?[]:MP.on?[me]:[me,cpu])){
+  for(const p of (MP.watch?[]:MP.on||PR.on?[me]:[me,cpu])){
     if(R.hitter===p.id||R.tried[p.id]||R.bOpp===0) continue;
     const toward=p.face<0?ball.vy>0:ball.vy<0;
     if(!toward) continue;
@@ -1536,8 +1620,8 @@ function step(dt){
       if(R.wait==null) R.wait=now;                       // 打つべき瞬間
       holdSwing();
       const a=SW.armed&&!SW.armed.push&&now-SW.armed.t<=EARLY_MAX?SW.armed:null;
-      // 下へ振っている途中なら、指を離すか止めるかが決まるまで（またはV字で上へ返すまで）、少しだけ待つ
-      const undecided=a&&a.vy>0&&!a.loop&&!a.held&&srcFinger(a)&&now-R.wait<.12&&aheadOf(p,ball.y)>-70&&reachable(p,ball.x+ball.vx*.03,ball.z+ball.vz*.03);
+      // 下へ振っている途中なら、振り切るまで（またはV字で上へ返すまで）、少しだけ待つ
+      const undecided=a&&a.vy>0&&!a.loop&&!a.kn&&srcFinger(a)&&performance.now()-a.src.cutAt<120&&now-R.wait<.08&&aheadOf(p,ball.y)>-70&&reachable(p,ball.x+ball.vx*.03,ball.z+ball.vz*.03);
       if(a&&reach&&!undecided){ strike(p); continue; }
       if(undecided&&reach) continue;
       // 振らなくても、ラケットが届いていれば当たって返る（右の指が触れている間は、はじくのを待つ）
@@ -1708,9 +1792,11 @@ let last=performance.now();
 function frame(t){
   let dt=(t-last)/1000; last=t; dt=Math.min(dt,.05);
   const n=Math.max(1,Math.ceil(dt/.005));
+  if(PR.on) dt*=PR.slow?.62:1;             // 練習の「ゆっくり」
   autoAssist(dt); serveTick();
   for(let i=0;i<n;i++) step(dt/n);
   MP.tick();
+  if(PR.on) PR.tick();
   render(dt);
   requestAnimationFrame(frame);
 }
@@ -1982,6 +2068,7 @@ const MP=(function(){
 
   // ---------- 部屋 ----------
   async function enter(code,role){
+    if(PR.on) PR.quit(true);
     if(!M.room||M.nr||M.busy) return;
     M.busy=true; uiState();
     try{ await enterRoom(code,role); }finally{ M.busy=false; uiState(); }
@@ -2070,6 +2157,178 @@ const MP=(function(){
   };
   uiState();
   return M;
+})();
+
+/* ================================================================
+   練習モード：チュートリアル（順番に覚える）と練習場（好きな技を選ぶ）
+   ・相手は球出しだけをして、打ち返さない。
+   ・自分の球が相手コートで弾んだら1本。打ち方が合っていれば成功。
+   ================================================================ */
+PR=(function(){
+  const P={on:false,slow:true,near:false,mode:'drill',i:0};
+  const rnd=(a,b)=>a+Math.random()*(b-a), up=h=>h.vy<0&&-h.vy>=Math.abs(h.vx)*.8;
+  const manualMove=()=>selfRead()&&CFG.read!=='auto';
+  // feed：球出し（x=着地の左右 y=着地の深さ spd top side）　cue：打つ何秒前に合図するか　ok：成功の条件
+  const L=[
+    {id:'move',n:'移動とブロック',demo:'move',cap:'左の親指で左右へ',cueText:'',
+      how:()=>manualMove()?'<b>左の親指</b>をすべらせて、球の来る所へラケットを運びます。右は触らず、当てるだけで返ります。':'今の設定では体が自動で動きます。何もせず、ラケットに当たって返るのを見てください。',
+      feed:()=>({x:Math.random()<.5?rnd(80,160):rnd(300,380),y:640,spd:.85,top:.25}), ok:h=>h.block, tip:'右側には触らず、当てるだけにしてみましょう。'},
+    {id:'drive',n:'ドライブ',demo:'up',cap:'上へはじいて離す',cue:.4,cueText:'上へ！',
+      how:()=>'右の親指を<b>上へ素早くはじく</b>と、前回転の速い球になります。輪が縮みきる少し前にはじきます。',
+      feed:()=>({x:rnd(200,300),y:640,spd:.95,top:.15}), ok:h=>h.stroke==='drive'&&up(h), tip:'上へまっすぐ、素早くはじきましょう。'},
+    {id:'push',n:'ツッツキ',demo:'tap',cap:'短くタップ',cue:.42,cueText:'タップ！',
+      how:()=>'下回転の球は、右側を<b>短くタップ</b>して返します。タップした場所（左・中・右）へ飛びます。',
+      feed:()=>({x:rnd(200,300),y:585,spd:.85,top:-.5}), ok:h=>h.stroke==='push', tip:'すべらせず、その場で短くタップしましょう。'},
+    {id:'cut',n:'カット',demo:'down',cap:'下へはじいて離す',cue:.4,cueText:'下へ！',
+      how:()=>'右の親指を<b>下へはじいて、すぐ離す</b>と、下回転の切れたカットになります。速いほど切れます。',
+      feed:()=>({x:rnd(200,300),y:650,spd:1.05,top:.5}), ok:h=>h.stroke==='cut'&&!h.block&&!h.kn&&h.kind!=='流し', tip:'下へまっすぐはじいて、0.5秒たつ前に離しましょう。'},
+    {id:'knuckle',n:'ナックルカット',demo:'hold',cap:'下ろして0.5秒離さない',cue:1,real:true,cueText:'下ろして待つ！',
+      how:()=>'早めに<b>下へ振って、指を離さずに</b>待ちます。0.5秒たつと「ナックルの構え」になり、回転の少ないカットになります。',
+      feed:()=>({x:rnd(210,290),y:645,spd:.9,top:.35}), ok:h=>h.kn, tip:'もっと早めに下ろして、当たるまで離さずに待ちましょう。'},
+    {id:'loop',n:'ループドライブ',demo:'vee',cap:'下に引いてから上へ',cue:.5,cueText:'下→上！',
+      how:()=>'<b>下に引いてから、そのまま上へ</b>こすり上げます。強い下回転も持ち上がる、回転の強いドライブです。',
+      feed:()=>({x:rnd(200,300),y:620,spd:.85,top:-.65}), ok:h=>h.stroke==='loop', tip:'下へ少し引いてから、止めずに上へこすり上げましょう。'},
+    {id:'smash',n:'スマッシュ',demo:'up',cap:'高い球を上へはじく',cue:.4,cueText:'上へ！',
+      how:()=>'輪が<b>黄色</b>になる高い球は、<b>上へ素早くはじく</b>とスマッシュになります。',
+      feed:()=>({x:rnd(200,300),y:590,spd:.72,top:0}), ok:h=>h.stroke==='smash', tip:'球が高いうちに、上へ素早くはじきましょう。'},
+    {id:'side',n:'横回転',demo:'side',cap:'横へはじく',cue:.4,cueText:'横へ！',
+      how:()=>'右の親指を<b>真横へはじく</b>と、左右に曲がる球になります。はじいた方向へ曲がります。',
+      feed:()=>({x:rnd(200,300),y:640,spd:.95,top:.1}), ok:h=>h.stroke==='drive'&&Math.abs(h.vx)>Math.abs(h.vy)*1.2, tip:'真横へ、素早くはじきましょう。'},
+    {id:'nagashi',n:'流し',demo:'diag',cap:'斜め下へはじく',cue:.4,cueText:'斜め下へ！',
+      how:()=>'<b>横に近い斜め下</b>へはじくと、下回転と横回転が混ざった「流し」になります。',
+      feed:()=>({x:rnd(200,300),y:640,spd:.95,top:.3}), ok:h=>h.kind==='流し', tip:'もう少し横向きに、斜め下へはじきましょう。'},
+    {id:'rising',n:'ライジングブロック',demo:'move',cap:'前で当てるだけ',near:true,cueText:'',
+      how:()=>'弾んで<b>上がってくる途中</b>の球に当てると、速いブロックになります。'+(freeMove()?'<b>前に出て</b>、右は触らずに待ちます。':'右は触らず、深い球を当てるだけで返します。'),
+      feed:()=>({x:rnd(170,330),y:690,spd:1.15,top:.6}), ok:h=>/ライジング/.test(h.kind), tip:'右側に触らず、台の近くで当てましょう。'},
+    {id:'curve',n:'曲がる球を返す',demo:'move',cap:'曲がる先へ動く',cueText:'',
+      how:()=>'横回転の球は途中で曲がります。<b>曲がる先を読んで</b>動きましょう。返し方は自由です。',
+      feed:()=>{ const sd=Math.random()<.5?-1:1; return {x:230-sd*rnd(20,80),y:630,spd:.85,top:.1,side:sd*rnd(.5,.8)}; }, ok:()=>true, tip:''},
+    {id:'serve',n:'サーブ',demo:'down',cap:'下・上・横へはじく',serve:true,goal:3,
+      how:()=>'右の親指で、<b>下（下回転）・上（上回転）・横（横回転）</b>へはじいて、3種類を1回ずつ出しましょう。', tip:''}
+  ];
+  P.lessons=L;
+  const q=id=>document.getElementById(id);
+  let done={}; try{ done=JSON.parse(localStorage.getItem('tt-learn')||'{}')||{}; }catch(e){}
+  let saved=null, h=null, sv=null, got=new Set(), good=0, tries=0, tok=0, cued=false, finished=false;
+  const cur=()=>L[P.i], goal=()=>cur().goal||2;
+  // 途中で切り替えた時に、前の球の予定が動かないようにする
+  const later=(f,ms)=>{ const k=++tok; setTimeout(()=>{ if(P.on&&k===tok) f(); },ms); };
+  function fb(t,ok){ q('dFb').textContent=t; q('dFb').classList.toggle('ok',!!ok); }
+  function paint(){
+    const l=cur(), tut=P.mode==='tut';
+    q('dTtl').textContent=l.n; q('dNum').textContent=tut?'チュートリアル '+(P.i+1)+' / '+L.length:'練習場';
+    q('dHow').innerHTML=l.how();
+    const pips=q('dPips'); pips.replaceChildren();
+    if(tut||l.serve) for(let k=0;k<goal();k++){ const i=document.createElement('i'); if(k<good) i.className='on'; pips.append(i); }
+    else pips.textContent='成功 '+good+' / '+tries;
+    q('dSpeed').textContent=P.slow?'ゆっくり':'ふつう';
+    const d=q('demo'); d.className='demo '+l.demo+(l.demo==='move'?' left':''); q('demoCap').textContent=l.cap;
+  }
+  function hold(){                       // 球出しの前：相手が球を持って待つ
+    tok++;                               // 前の技の球出しの予約を取り消す
+    S.server='cpu'; S.phase='ready'; S.rally=0; h=null; sv=null; cued=false; trail.length=0; path.length=0; landPt=null;
+    R={hitter:null,bOwn:0,bOpp:0,serve:false,tried:{me:false,cpu:false}};
+    Object.assign(ball,{vx:0,vy:0,vz:0,top:0,side:0,pend:0,kn:0,kp:0,br:0});
+    SW.armed=null; q('cue').hidden=true;
+  }
+  function next(wait){
+    hold();
+    if(cur().serve){ S.server='me'; toServe(); return; }
+    later(feed,wait||900);
+  }
+  function feed(){
+    if(document.hidden||ui.sheet.classList.contains('open')||q('learn').classList.contains('open')||matchMedia('(orientation:portrait) and (pointer:coarse)').matches&&!q('rotate').classList.contains('off')){ later(feed,400); return; }
+    const f=cur().feed();
+    Object.assign(ball,{x:cpu.x+20,y:40,z:30,pend:0,kn:0,kp:0,br:0});
+    const v=solve(ball.x,ball.y,ball.z,f.x,f.y,f.top,f.side||0,f.spd);
+    Object.assign(ball,{vx:v.vx,vy:v.vy,vz:v.vz,top:f.top,side:f.side||0});
+    R={hitter:'cpu',bOwn:0,bOpp:0,serve:false,tried:{me:false,cpu:false},t0:now};
+    cpu.swingT=now; cpu.swingTop=f.top||.1; S.phase='play'; blip(380,.045,.1); computePath();
+  }
+  function open(i,mode){
+    if(MP.nr||MP.watch){ return; }
+    if(!P.on){
+      const live=S.phase!=='ready'&&S.phase!=='over';
+      saved=live?{me:S.me,cpu:S.cpu,server:S.server,best:S.best}:null;     // 試合の途中なら、終わった後に続きから
+    }
+    P.on=true; P.i=i; P.mode=mode; finished=false; good=tries=0; got.clear(); P.near=!!cur().near;
+    q('learn').classList.remove('open'); q('drill').hidden=q('drillBar').hidden=q('drillExit').hidden=q('demo').hidden=false;
+    document.body.classList.add('practice'); message(null); showStroke(null,0,0,false); applyCfg();
+    foot.x=foot.y=null; fb(''); paint(); next(1500);
+  }
+  function mark(){ done[cur().id]=1; try{ localStorage.setItem('tt-learn',JSON.stringify(done)); }catch(e){} }
+  const nameOf=x=>x.kn?'ナックルカット':x.kind||(x.stroke==='drive'?(Math.abs(x.vx)>Math.abs(x.vy)*1.2?'横回転':'ドライブ'):x.stroke==='loop'?'ループ':'別の打ち方');
+  P.hit=x=>{ h=x; q('cue').hidden=true; };
+  P.served=sp=>{ if(S.server==='me') sv=sp; };
+  P.ended=(who,why)=>{
+    if(S.phase!=='play') return;
+    S.phase='drill'; q('cue').hidden=true; tries++;
+    const l=cur(), inn=why==='in'; let ok=false, wait=1300;
+    if(l.serve){
+      const kind=sv&&sv.label?sv.label.replace('サーブ',''):'';
+      if(!inn) fb('サーブが'+(why||'ミス')+'。もう一度。');
+      else if(!kind) fb('回転のないサーブでした。はじいて回転をかけましょう。');
+      else if(got.has(kind)) fb(kind+'は出せています。残りは '+['下回転','上回転','横回転'].filter(k=>!got.has(k)).join('・')+'。',true);
+      else{ got.add(kind); ok=true; }
+      if(ok) fb(kind+'サーブ、成功！',true);
+    }else if(!h) fb(manualMove()?'届きませんでした。左の親指で、球の来る所へ動きましょう。':'届きませんでした。もう一度。');
+    else if(!l.ok(h)) fb('今のは「'+nameOf(h)+'」。'+l.tip);
+    else if(!inn) fb('打ち方は合っています。球は'+(why==='ネット'||why==='自陣に落ちた'?'ネットを越えませんでした。':'台の外へ出ました。'));
+    else{ ok=true; fb('成功！',true); }
+    if(ok){ good++; blip(880,.12,.12); } else blip(200,.1,.08);
+    if(ok&&(l.serve||P.mode==='tut'?good>=goal():good>=5)) mark();
+    if(good>=1) q('demo').hidden=true; else if(tries%2===0) q('demo').hidden=false;
+    paint(); if(good>=1) q('demo').hidden=true;
+    if(P.mode==='tut'&&good>=goal()){
+      if(P.i<L.length-1){ fb('できました！ 次は「'+L[P.i+1].n+'」です。',true); later(()=>open(P.i+1,'tut'),1900); }
+      else{ fb('全部できました！ 練習場で好きな技を続けられます。',true); finished=true; later(()=>{ P.list(); },2400); }
+      return;
+    }
+    if(l.serve&&good>=goal()){ fb('3種類とも出せました！',true); good=0; tries=0; got.clear(); wait=2200; }
+    later(()=>next(700),wait);
+  };
+  P.tick=()=>{
+    const l=cur(), c=q('cue');
+    q('demo').classList.toggle('off',!c.hidden);   // 合図が出ている間は、お手本を隠す
+    if(!l.cue||S.phase!=='play'||R.hitter!=='cpu'){ if(!c.hidden) c.hidden=true; return; }
+    const at=l.id==='push'?pushPoint(me):contactPoint(me); if(!at) return;
+    let left=at.t-(now-pathT0); const lead=l.real?l.cue*(P.slow?.62:1):l.cue;   // 指の動きの長さは実時間なので、ゆっくりの時は換算する
+    if(!cued&&left<=lead){ cued=true; c.textContent=l.cueText; c.hidden=false; }
+    if(cued&&left<-.05) c.hidden=true;
+  };
+  P.list=()=>{
+    closeSheet(); if(MP.nr) return;
+    const box=q('lessons'); box.replaceChildren();
+    L.forEach((l,i)=>{ const b=document.createElement('button'); b.type='button';
+      const a=document.createElement('span'), m=document.createElement('i'); a.textContent=l.n; m.textContent=done[l.id]?'✓':'';
+      b.append(a,m); b.addEventListener('click',()=>{ wake(); b.blur(); open(i,'drill'); }); box.append(b); });
+    const first=L.findIndex(l=>!done[l.id]), part=first>0;
+    q('tutStart').textContent=part?'チュートリアルの続き（'+L[first].n+'）':'チュートリアルを始める'; q('tutTop').hidden=!part;
+    q('learn').classList.add('open'); q('tutStart').focus({preventScroll:true});
+  };
+  P.closeList=()=>{ q('learn').classList.remove('open'); if(P.on&&finished) P.quit(); };
+  P.quit=silent=>{
+    if(!P.on) return;
+    tok++; hold(); P.on=false; P.near=false;
+    q('drill').hidden=q('drillBar').hidden=q('drillExit').hidden=q('demo').hidden=true; q('learn').classList.remove('open');
+    document.body.classList.remove('practice'); applyCfg(); foot.x=foot.y=null; showStroke(null,0,0,false);
+    if(silent){ saved=null; return; }
+    if(saved){ S.me=saved.me; S.cpu=saved.cpu; S.server=saved.server; S.best=saved.best; saved=null; toServe(); }
+    else{                                // はじめの画面へ
+      S.me=S.cpu=S.rally=S.best=0; S.server='me'; S.phase='ready';
+      message('卓球 3D','','タップ / スペースで試合開始'); ui.list.style.display=''; q('mBtns').hidden=false; paintUI();
+    }
+  };
+  const tap=(id,f)=>q(id).addEventListener('click',e=>{ wake(); e.currentTarget.blur(); f(); });
+  const tutorial=fromTop=>{ const first=L.findIndex(l=>!done[l.id]); P.slow=true; open(fromTop||first<0?0:first,'tut'); };
+  tap('goMatch',()=>act()); tap('goTut',()=>tutorial(false)); tap('goDrill',()=>P.list());
+  q('mBtns').addEventListener('pointerdown',e=>e.stopPropagation());   // ボタンを押しただけで試合が始まらないように
+  tap('setLearn',()=>P.list()); tap('tutStart',()=>tutorial(false)); tap('tutTop',()=>tutorial(true)); tap('closeLearn',()=>P.closeList());
+  q('learn').addEventListener('click',e=>{ if(e.target===q('learn')) P.closeList(); });
+  tap('dPrev',()=>open((P.i+L.length-1)%L.length,P.mode)); tap('dNext',()=>open((P.i+1)%L.length,P.mode));
+  tap('dSpeed',()=>{ P.slow=!P.slow; paint(); if(good>=1) q('demo').hidden=true; }); tap('dList',()=>P.list()); tap('dQuit',()=>P.quit());
+  P.refresh=()=>{ q('setLearn').disabled=!!MP.nr; };
+  return P;
 })();
 
 /* ---------------- 起動 / ホットリロード ---------------- */

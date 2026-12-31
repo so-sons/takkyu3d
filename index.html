@@ -210,7 +210,7 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
     <ul id="mList">
       <li><b>左の親指</b>　すべらせてラケットを球の来る所へ。勝手には寄りません</li>
       <li><b>当てるだけ</b>　届けば返る（下がるとロビング）。強い下回転はネット</li>
-      <li><b>右の親指</b>　はじいて打つ。上＝ドライブ、下＝カット（ゆっくりだとナックル）、横＝横回転、斜め下＝流し。<b>下に引いてから上</b>、または<b>ゆっくり上</b>でループ</li>
+      <li><b>右の親指</b>　はじいて打つ。上＝ドライブ、下＝カット、<b>下へ振って離さず止める</b>とナックルカット、横＝横回転、斜め下＝流し。<b>下に引いてから上</b>、または<b>ゆっくり上</b>でループ</li>
       <li><b>ツッツキ</b>　右側を素早くタップ（左・中・右でコース）</li>
       <li><b>タイミング</b>　縮む輪が重なる瞬間が、球の当たる時。その前にはじいておく。黄色い輪は上にはじくとスマッシュ</li>
       <li><b>サーブ</b>　下＝下回転、上＝上回転、横＝横回転、タップ＝回転なし</li>
@@ -267,7 +267,7 @@ button[aria-pressed="true"]{background:var(--ink);color:#111;border-color:var(--
       <dt>全部自分で</dt><dd>左の親指を上下左右にすべらせて、前後左右とも自分で動きます。打った後も中央へ戻らず、置いた所に残ります。大きく後ろへ下がって当てるだけにすると、高く上がるロビングになります。短い球には前へ出てください（指を上へ）。得点の後は定位置に戻ります。</dd>
       <dt>左右だけ自分で</dt><dd>左右は自分で合わせます。前後は自動で、打った後は中央へ戻ります。どちらの設定でも、はじかなくてもラケットが届けば当たって返ります（ブロック）。ブロックは相手の球が速いほど速く返り、弾んで上がってくる途中で当てるライジングならもっと速くなります。強い下回転は、当てるだけだとネットにかかります。速い球や回転の強い球を当てるだけで返すと、浮いたりそれたりします。甘い球は相手が強く打ってきます。</dd>
       <dt>おまかせ</dt><dd>体は自動で球の所へ動き、何もしなくてもラケットが届けば返ります（ブロック）。はじくと回転を掛けて打てます。ただし相手のサーブを受ける時だけは、回転を読んで左の親指で自分で動きます。</dd>
-      <dt>カット</dt><dd>速く切るほど強い下回転になり、ドライブやループをカットすると相手の回転も上乗せされて、さらに切れます。はじかずに、球が来るまでなでるように下へすべらせると、ほとんど切れないナックルカットです（早めにすべらせ始めても合います）。同じ振りに見えて回転が違うので、混ぜると相手が浮かせたり、ネットにかけたりします。</dd>
+      <dt>カット</dt><dd>速く切るほど強い下回転になり、ドライブやループをカットすると相手の回転も上乗せされて、さらに切れます。下へ振って指を離すと切れたカット、<b>離さずに止める</b>と、ほとんど切れないナックルカットです。止めている間は構えたまま待てるので、早めに振っても合います。ゆっくり下へすべらせながら当てても出ます。同じ振りに見えて回転が違うので、混ぜると相手が浮かせたり、ネットにかけたりします。</dd>
       <dt>構える位置</dt><dd>「後ろ（カットマン）」にすると、台から下がって構え、短い球にだけ前へ出ます。下がっている時は、当てるだけでも軽いカットで返ります。</dd>
       <dt>観戦</dt><dd>部屋番号を入れて「番号で観戦」を押すと、対戦中の2人の試合を見られます。視点は、横から・それぞれの選手の後ろから選べます。</dd>
       <dt>マニュアル</dt><dd>ドラッグで体を動かし、当たる瞬間の動きがそのまま振りになります。</dd>
@@ -1048,6 +1048,26 @@ const LOOP_MAX=620;                      // これより遅い上への動き（
 function armLoop(vx){ SW.armed={vx:vx||0,vy:-250,t:now,label:'ループドライブ',loop:true}; }
 const KNUCKLE_MAX=600;                   // これより遅い下への動き（px/秒）は、切らないカット
 function armKnuckle(vx){ SW.armed={vx:clamp(vx||0,-150,150),vy:220,t:now,label:'ナックルカット',kn:true}; }
+// 切って止める：下へ振った後、指を離せば切れたカット、離さずに止めればナックルカット。止めている間は構えたまま待てる
+const STILL=.07;                         // 指がこれだけ止まっていたら「止めた」とみなす（秒）
+const HOLD_KEEP=.2;                      // これより長く止めていたら、当たる前に離してもナックルのまま（秒）
+const stillFor=sw=>sw.at?(performance.now()-sw.at)/1000:0;
+const srcFinger=a=>{ if(a&&a.src) for(const f of fingers.values()) if(f.sw===a.src&&f.down) return f; return null; };
+const isCutSwing=a=>!a.push&&!a.loop&&a.vy>0&&Math.abs(a.vx)<=a.vy;
+function holdSwing(){
+  const a=SW.armed;
+  if(servePend||!a||!isCutSwing(a)||!srcFinger(a)||stillFor(a.src)<STILL) return;
+  if(!a.held){
+    const cut=a.cut||(a.kn?null:{vx:a.vx,vy:a.vy,label:a.label});
+    armKnuckle(a.vx); Object.assign(SW.armed,{src:a.src,cut:cut,held:true});
+  }
+  SW.armed.t=now;
+}
+function releaseSwing(sw){
+  const a=SW.armed;
+  if(!a||a.src!==sw||!a.kn||!a.cut||(a.held&&stillFor(sw)>HOLD_KEEP)) return;
+  SW.armed={vx:a.cut.vx,vy:a.cut.vy,t:a.t,label:a.cut.label,src:sw};
+}
 function swingLabel(vx,vy){
   const top=-vy, sd=Math.abs(vx);
   if(sd>Math.abs(top)*1.2) return vx>0?'横回転（右へ）':'横回転（左へ）';
@@ -1066,6 +1086,7 @@ function feedSwipe(sw,dx,dy){
   sw.x+=dx; sw.y+=dy;
   const t=performance.now();
   sw.samples.push({t:t,x:sw.x,y:sw.y});
+  if(sw.at==null||Math.hypot(sw.x-sw.ax,sw.y-sw.ay)>5){ sw.ax=sw.x; sw.ay=sw.y; sw.at=t; }   // 指が止まった時刻
   while(sw.samples.length>2&&t-sw.samples[0].t>90) sw.samples.shift();
   // ゆっくり上へすべらせている間：進んだ距離と時間を覚える（下へ戻るか、止まったらやり直し）
   if(dy>1.5){ if(sw.up>8) sw.dn=0; sw.dn=(sw.dn||0)+dy; sw.dt=t; }     // 下へ引いた距離
@@ -1084,17 +1105,22 @@ function feedSwipe(sw,dx,dy){
     if(!(a&&now-a.t<EARLY_MAX&&(a.push||Math.hypot(a.vx,a.vy)>=LOOP_MAX*SWIPE_K))) armLoop(vx*SWIPE_K);
     return;
   }
-  // ゆっくり下へすべらせても、切らないカット（ナックル）になる
+  // ゆっくり下へすべらせながら当てても、切らないカット（ナックル）になる。中くらいの速さなら、離した時はふつうのカット
   // すべらせている間はずっと構え直すので、早めに始めても合う。速く振った後の減速では上書きしない
   if(!servePend&&sp<KNUCKLE_MAX&&sp>60&&vy>0&&Math.abs(vx)<=vy*(sp<320?1.1:CUT_TILT)&&sw.dn>=10){
     const a=SW.armed;
-    if(!a||a.kn||now-a.t>=EARLY_MAX) armKnuckle(vx*SWIPE_K);
+    if(a&&a.held&&a.src===sw) return;
+    if(!a||a.kn||now-a.t>=EARLY_MAX){
+      let cut=a&&a.src===sw&&a.cut||null;
+      if(sp>=320&&(!cut||vy*SWIPE_K>cut.vy)) cut={vx:vx*SWIPE_K,vy:vy*SWIPE_K,label:swingLabel(vx,vy)};
+      armKnuckle(vx*SWIPE_K); SW.armed.src=sw; SW.armed.cut=cut;
+    }
     return;
   }
   if(sp<320) return;
   // 同じはじきの中では、いちばん速い瞬間を残す
   if(SW.armed&&now-SW.armed.t<.15&&sp*SWIPE_K<Math.hypot(SW.armed.vx,SW.armed.vy)) return;
-  armSwing(vx*SWIPE_K,vy*SWIPE_K,swingLabel(vx,vy));
+  armSwing(vx*SWIPE_K,vy*SWIPE_K,swingLabel(vx,vy)); SW.armed.src=sw;
 }
 function takeSwing(){
   const a=SW.armed; SW.armed=null;
@@ -1126,6 +1152,7 @@ stage.addEventListener('pointermove',e=>{
 stage.addEventListener('pointerup',e=>{
   const f=fingers.get(e.pointerId); fingers.delete(e.pointerId);
   if(f&&f.zone==='move') thumb.style.display='none';
+  if(f&&f.zone!=='move') releaseSwing(f.sw);
   // ほとんど動かさず素早く離した＝タップ（移動側は除く）
   if(!servePend&&f&&f.zone!=='move'&&f.far<12&&performance.now()-f.ms<240)
     armPush(document.pointerLockElement===stage?230:tapTarget(f.x0),f.t);
@@ -1507,8 +1534,12 @@ function step(dt){
     if(p===me&&CFG.ctrl==='easy'){
       const reach=reachable(p,ball.x,ball.z);
       if(R.wait==null) R.wait=now;                       // 打つべき瞬間
+      holdSwing();
       const a=SW.armed&&!SW.armed.push&&now-SW.armed.t<=EARLY_MAX?SW.armed:null;
-      if(a&&reach&&!(a.vy>0&&!a.loop&&hitFinger()&&now-a.t<.12&&now-R.wait<.07)){ strike(p); continue; }
+      // 下へ振っている途中なら、指を離すか止めるかが決まるまで（またはV字で上へ返すまで）、少しだけ待つ
+      const undecided=a&&a.vy>0&&!a.loop&&!a.held&&srcFinger(a)&&now-R.wait<.12&&aheadOf(p,ball.y)>-70&&reachable(p,ball.x+ball.vx*.03,ball.z+ball.vz*.03);
+      if(a&&reach&&!undecided){ strike(p); continue; }
+      if(undecided&&reach) continue;
       // 振らなくても、ラケットが届いていれば当たって返る（右の指が触れている間は、はじくのを待つ）
       // 速い球は、通り過ぎる距離でも区切る（ラケットのずっと後ろで当たらないように）
       if(reach&&(now-R.wait>(hitFinger()?LATE_MAX:TOUCH_WAIT)||aheadOf(p,ball.y)<-(hitFinger()?90:30)||!reachable(p,ball.x+ball.vx*.03,ball.z+ball.vz*.03))){ strike(p,true); continue; }
@@ -1615,6 +1646,7 @@ function render(dt){
 let autoX=230;
 function autoAssist(dt){
   if(MP.watch) return;
+  holdSwing();
   if(freeMove()){
     // 得点の後は定位置から。それ以外は、自分が置いた所から勝手には動かない
     if(!canSlide()){ foot.x=foot.y=null; tgt.x=230; tgt.y=homeY(); }

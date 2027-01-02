@@ -343,7 +343,7 @@ body:has(#mBtns:not([hidden])) .zones.on{display:none}   /* はじめの画面�
       <dt>おまかせ</dt><dd>体は自動で球の所へ動き、何もしなくてもラケットが届けば返ります（ブロック）。はじくと回転を掛けて打てます。ただし相手のサーブを受ける時だけは、回転を読んで左の親指で自分で動きます。</dd>
       <dt>カット</dt><dd>速く切るほど強い下回転になり、ドライブやループをカットすると相手の回転も上乗せされて、さらに切れます。下へ振って指を離すと切れたカット、下ろした後に<b>0.2秒以上離さずにいる</b>と、ほとんど切れないナックルカットです。離さない間は構えたまま待てるので、早めに振っても合います。同じ振りに見えて回転が違うので、混ぜると相手が浮かせたり、ネットにかけたりします。</dd>
       <dt>ツッツキ</dt><dd>右側の枠は、相手コートの落とす場所と同じ並びです。上の段をタップすると、速くて深い、刺さるようなツッツキ。下の段をタップすると、ネット際に落とすストップ。中の段はふつうのツッツキです。ストップは相手が触れなければ2回弾んで得点になりますが、上回転の球を止めようとすると浮いて狙われます。コンピュータも3種類を使い分け、強いほど深いツッツキとストップが増えます。</dd>
-      <dt>相手がカットマンの時</dt><dd>切れたカットは、<b>弾んだ直後（ショートバウンド）に上へはじく</b>と、どれだけ切れていても持ち上がります。普通の打点なら、ループか強く振り上げたドライブ、またはツッツキで返します。ナックルカットは普通のドライブで打てますが、ツッツくと浮いて狙われます。下がっている相手には、ストップで前へ動かすのも有効です。</dd>
+      <dt>相手がカットマンの時</dt><dd>切れたカットは、<b>弾んだ直後（ショートバウンド）に上へはじく</b>と、どれだけ切れていても持ち上がります。タイミングの幅は短めです。普通の打点なら、ループか強く振り上げたドライブ、またはツッツキで返します。ナックルカットは普通の打点のドライブで打ちます。ショートバウンドで持ち上げるとオーバーし、ツッツくと浮いて狙われます。下がっている相手には、ストップで前へ動かすのも有効です。</dd>
       <dt>構える位置</dt><dd>「後ろ（カットマン）」にすると、台から下がって構え、短い球にだけ前へ出ます。下がっている時は、当てるだけでも軽いカットで返ります。</dd>
       <dt>練習モード</dt><dd>チュートリアルでは、移動・ドライブ・ツッツキ・深いツッツキ・ストップ・カット・ナックルカット・ループ・ショートバウンド・スマッシュ・横回転・流し・ライジングブロック・曲がる球・サーブを順番に覚えられます。練習場では、好きな技を選んで何度でも打てます。試合の途中で始めた時は、終わると続きに戻ります。対戦・観戦中は使えません。</dd>
       <dt>観戦</dt><dd>部屋番号を入れて「番号で観戦」を押すと、対戦中の2人の試合を見られます。視点は、横から・それぞれの選手の後ろから選べます。</dd>
@@ -694,10 +694,11 @@ const LOB_Y=878;                      // 自分がここより下がって当て
 const liftNeed=(rb,inTop)=>Math.max(0,-inTop)*1.8*rb.bsp;
 // 振り上げで持ち上げられる強さ：強く振るほど上がるが頭打ち。こすり上げるループがいちばん強い
 // ショートバウンド：弾んだ直後の、上がりぎわを上へ打つドライブ。下回転がどれだけ強くても持ち上がる
-const SB_EARLY=.15, SB_LATE=.22, SB_REACH=205;       // はじく時刻の幅（弾む前・後の秒）と、前へ踏み込んで届く距離
+// その代わり、回転の少ない球（ナックル）にやると、持ち上げすぎてオーバーする
+const SB_EARLY=.07, SB_LATE=.15, SB_REACH=205;       // はじく時刻の幅（弾む前・後の秒）と、前へ踏み込んで届く距離
 const upSwing=a=>!!a&&!a.push&&(!!a.loop||a.vy<-60&&-a.vy>=Math.abs(a.vx)*.6);
 function shortBounce(a){
-  if(CFG.ctrl!=='easy'||R.bt==null||ball.top>-.05||ball.vz<=0||!upSwing(a)) return false;
+  if(CFG.ctrl!=='easy'||R.bt==null||(ball.top>-.05&&!R.flat)||ball.vz<=0||!upSwing(a)) return false;
   const d=now-R.bt, ahead=aheadOf(me,ball.y);
   if(d<.03||d>SB_LATE||a.t<R.bt-SB_EARLY||now-a.t<.02||ahead>SB_REACH||ahead<-30||!canTouch(me,ball.x,ball.z)) return false;
   const c=contactPoint(me); return !(c&&c.z>=SMASH_Z);      // 叩ける高さまで上がる球は、スマッシュを待つ
@@ -739,6 +740,7 @@ function incomingSpin(rb,inTop,power,pw,ty,dir,react,stroke){
 }
 
 /* ---------------- 打球 ---------------- */
+const FLAT=.28;                         // カットの回転がこれより少なければナックル
 const CUT_ERR=260;                      // カットマンのカットの乱れやすさ
 let cutRead=null;                      // 相手が見込んでいる、こちらのカットの切れ方
 function strike(p,block){
@@ -746,6 +748,7 @@ function strike(p,block){
   const inTop=ball.top, inSide=ball.side, inKn=Math.abs(ball.kn||0), cap=rb.cap, inSpeed=Math.hypot(ball.vx,ball.vy);
   // ブロックは相手の球の勢いで返る：受けた球が速いほど速く、弾んで上がってくる途中（ライジング）で当てるとさらに速い
   const heat=clamp((inSpeed-450)/950,0,1), rising=clamp((ball.vz-20)/200,0,1);
+  const R0bt=R.bt;
   let attack=false, usedSw=null, depth='', knCut=false, sb=false;
   let top,side,pw,tx,ty,lift,short=0,pop=0,push=false,stroke='drive',kind='';
   if(isMe){
@@ -758,7 +761,7 @@ function strike(p,block){
     else sw={vx:p.svx,vy:p.svy};
     usedSw=sw;
     // 上がりぎわで上へ打てば、下回転の強さに関係なく上がる
-    sb=!block&&!tapped&&inTop<0&&upSwing(sw)&&(!!R.sb||ball.vz>20);
+    sb=!block&&!tapped&&!!R.sb&&upSwing(sw);
     // ループ：ゆっくりこすり上げるので、振りは遅くても回転はいちばん掛かる
     const loop=!block&&!!sw.loop;
     // カットマンの構えで下がっている時は、当てるだけでも軽いカットになる
@@ -806,8 +809,10 @@ function strike(p,block){
     const ty0=ty;
     ({ty,lift,short,pop}=incomingSpin(rb,inTop,sb?99:liftPower(rb,sw.vy,loop),pw,ty,dir,1,stroke));
     if(depth&&inTop<0) ty=ty0+(ty-ty0)*.25;      // 下回転の球なら、狙った深さがほぼそのまま出る
-    if(push&&R.knCut&&!rb.rev){ pop+=.35; lift+=130; }   // カットマンのナックルを、下回転のつもりでツッツくと浮く
+    if(push&&R.flat&&!rb.rev){ pop+=.35; lift+=130; }   // カットマンのナックルを、下回転のつもりでツッツくと浮く
     if(push&&ball.z>95){ const hp=Math.min(1,(ball.z-95)/60); lift+=hp*260; ty+=dir*hp*(depth==='deep'?30:120); pop+=hp; }  // 高い球をツッツくと浮く
+    const over=sb&&!!R.flat;
+    if(over){ ty=T.y0-70-Math.random()*70; lift=40; }     // ナックルを持ち上げると、台の奥へ飛び出す
     tx+=sideDeviation(p,st,inSide);
     // 弾むラバーほど狙いがぶれる
     if(rb.ctl>1){ tx+=(Math.random()*2-1)*28*(rb.ctl-1)*(.5+pw); ty+=(Math.random()*2-1)*36*(rb.ctl-1)*pw; }
@@ -815,6 +820,7 @@ function strike(p,block){
       if(short>.06) flash('持ち上げ不足','#e86a4a');
       else if(pop>.3) flash((depth==='stop'?'ストップ':'ツッツキ')+'が浮いた','#e86a4a');
       else if(block) flash(short>.08?'持ち上げ不足':kind,short>.08?'#e86a4a':'#9fd0ff');
+      else if(over) flash('ナックルを持ち上げすぎた','#e86a4a');
       else if(sb) flash('ショートバウンド','#4fd1a5');
       else if(kind) flash(kind,'#4fd1a5');
     }else if(short>.06) flash('持ち上げ不足','#e86a4a');
@@ -932,7 +938,7 @@ function strike(p,block){
   computePath();
   if(isMe) planCpu(true);
   if(isMe&&MP.on) MP.sendShot(false);
-  if(isMe&&PR.on) PR.hit({stroke:stroke,kind:kind,block:!!block,kn:!!(usedSw&&usedSw.kn),sb:sb,vx:usedSw?usedSw.vx:0,vy:usedSw?usedSw.vy:0,short:short,pop:pop});
+  if(isMe&&PR.on) PR.hit({stroke:stroke,kind:kind,block:!!block,kn:!!(usedSw&&usedSw.kn),sb:sb,dt:usedSw&&usedSw.t!=null&&R0bt!=null?usedSw.t-R0bt:null,vx:usedSw?usedSw.vx:0,vy:usedSw?usedSw.vy:0,short:short,pop:pop});
 }
 
 /* ---------------- サーブ ---------------- */
@@ -1110,6 +1116,7 @@ function judgeBounce(){
   if(!inTable(ball.x,ball.y)){ return false; }
   // サーブの上回転は相手コートで弾んだ瞬間に効く（低く前へ伸びる）
   if(ball.pend&&h&&((ball.y>NET_Y)?'me':'cpu')!==h){ ball.top=ball.pend; ball.pend=0; }
+  if(R.bOpp===0&&ball.br>0&&h&&((ball.y>NET_Y)?'me':'cpu')!==h) R.flat=R.depth!=='stop'&&Math.abs(ball.top)<FLAT&&Math.abs(ball.side)<.5;   // カットなのに回転が少ない＝ナックル
   bounceVel(ball); ball.z=0; blip(900,.03,.05);
   if(!h) return true;
   const side=(ball.y>NET_Y)?'me':'cpu', opp=h==='me'?'cpu':'me';
@@ -2273,7 +2280,7 @@ PR=(function(){
       how:()=>'<b>下に引いてから、そのまま上へ</b>こすり上げます。強い下回転も持ち上がる、回転の強いドライブです。',
       feed:()=>({x:rnd(200,300),y:620,spd:.85,top:-.65}), ok:h=>h.stroke==='loop', tip:'下へ少し引いてから、止めずに上へこすり上げましょう。'},
     {id:'short',n:'ショートバウンド',demo:'up',cap:'弾んだ瞬間に上へ',cue:.3,real:true,bounce:true,cueText:'弾んだら上へ！',
-      how:()=>'とても切れた球も、<b>台で弾んだ直後</b>に上へはじけば持ち上がります。いつもより早めに打つのがコツです。',
+      how:()=>'とても切れた球も、<b>台で弾んだ直後</b>に上へはじけば持ち上がります。ただし、回転の少ないナックルにやるとオーバーします。',
       feed:()=>({x:rnd(210,290),y:640,spd:.9,top:-1.3}), ok:h=>h.sb, tip:'台で弾むのに合わせて、もう少し早く（早すぎた時は少し待って）上へはじきましょう。'},
     {id:'smash',n:'スマッシュ',demo:'up',cap:'高い球を上へはじく',cue:.4,cueText:'上へ！',
       how:()=>'輪が<b>黄色</b>になる高い球は、<b>上へ素早くはじく</b>とスマッシュになります。',
@@ -2363,6 +2370,7 @@ PR=(function(){
       else{ got.add(kind); ok=true; }
       if(ok) fb(kind+'サーブ、成功！',true);
     }else if(!h) fb(manualMove()?'届きませんでした。左の親指で、球の来る所へ動きましょう。':'届きませんでした。もう一度。');
+    else if(l.bounce&&!l.ok(h)&&h.dt!=null&&up(h)) fb(h.dt<0?'はじくのが少し早いです。台で弾むのを見てから上へ。':'はじくのが少し遅いです。台で弾んだら、すぐ上へ。');
     else if(!l.ok(h)) fb('今のは「'+nameOf(h)+'」。'+l.tip);
     else if(!inn) fb('打ち方は合っています。球は'+(why==='ネット'||why==='自陣に落ちた'?'ネットを越えませんでした。':'台の外へ出ました。'));
     else{ ok=true; fb('成功！',true); }

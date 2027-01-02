@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>卓球 3D</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,6 +20,13 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
+/* どこを触っても、拡大・文字の選択・長押しメニューが出ないようにする。設定の中だけは縦に動かせる */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body,body *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.sheet,.sheet *{touch-action:pan-y}
+.sheet .card{overscroll-behavior:contain}
+input:not([type=range]),.mpcode{-webkit-user-select:text;user-select:text}
+input:not([type=range]){font-size:16px!important}   /* 16px 未満だと、iPhone は入力欄を押した時に拡大する */
 html,body{height:100%;margin:0;overflow:hidden;background:#120f10;color:var(--ink);font-family:var(--body)}
 #stage{position:fixed;inset:0;touch-action:none}
 #stage canvas{display:block;width:100%;height:100%}
@@ -1332,6 +1339,11 @@ stage.addEventListener('pointerup',e=>{
 stage.addEventListener('pointercancel',e=>{ fingers.delete(e.pointerId); thumb.style.display='none'; });
 function showThumb(f){ thumb.style.display='block'; thumb.style.left=f.x+'px'; thumb.style.top=f.y+'px'; }
 $('stayPortrait').addEventListener('click',()=>$('rotate').classList.add('off'));
+// 画面の拡大を止める：2本指で広げる、素早く2回たたく、長押し（虫めがね）
+['gesturestart','gesturechange','gestureend','dblclick','contextmenu'].forEach(n=>document.addEventListener(n,e=>{ if(!(e.target.closest&&e.target.closest('input'))||n.startsWith('gesture')) e.preventDefault(); },{passive:false}));
+document.addEventListener('touchstart',e=>{ if(e.cancelable&&(e.touches.length>1&&!e.target.closest('button')||!e.target.closest('button,input,.sheet'))) e.preventDefault(); },{passive:false});
+document.addEventListener('touchmove',e=>{ if(e.cancelable&&(e.touches.length>1||!e.target.closest('input,.sheet'))) e.preventDefault(); },{passive:false});
+document.addEventListener('touchend',()=>{ wake(); if(audio&&audio.state==='suspended') audio.resume(); });
 stage.addEventListener('wheel',e=>{ e.preventDefault(); setAng(me.ang+(e.deltaY>0?1:-1)*3*Math.PI/180); },{passive:false});
 ui.msg.addEventListener('pointerdown',()=>act());
 addEventListener('keydown',e=>{
@@ -1832,18 +1844,16 @@ function render(dt){
   }
   if(!MP.watch&&S.phase==='play'&&R.hitter==='cpu'){
     let c=contactPoint(me);
+    ui.next.textContent='';                // 毎回消してから書く（打点がない球で、古い文字に書き足され続けないように）
     if(c){
       if(selfRead()&&R.bOpp===0) c={x:ball.x,y:c.y,z:c.z,t:c.t};
       const st=stanceFor(me,c.x), ok=reachable(me,c.x,c.z);
-      ui.next.innerHTML='';
       const b=document.createElement('b'); const T3='弱中強'; b.textContent=(st==='fore'?'フォア':'バック')+'・'+RUB[me.rub[st]].n+(me.rub[st]==='ura'&&(me.ura.bo!==1||me.ura.sp!==1)?'（弾'+T3[me.ura.bo]+'・回'+T3[me.ura.sp]+'）':'');
       ui.next.append('次：',b,ok?(c.z>=SMASH_Z?'（スマッシュできる）':liftNeed(rubOf(me,st),ball.top)>.98&&(R.bOpp>0||!selfRead())?'（よく切れた下回転）':''):'（届かない）');
+      const a=CFG.ctrl==='easy'&&SW.armed&&now-SW.armed.t<=EARLY_MAX?SW.armed:null;
+      if(a&&a.label) ui.next.append('　振り：'+a.label);
     }
   }else if(MP.watch||S.phase!=='play') ui.next.textContent='';
-  if(!MP.watch&&CFG.ctrl==='easy'&&S.phase==='play'&&R.hitter==='cpu'){
-    const a=SW.armed&&now-SW.armed.t<=EARLY_MAX?SW.armed:null;
-    ui.next.append(a?'　振り：'+a.label:'');
-  }
   updateCamera(dt);
   renderer.render(scene,camera);
 }

@@ -288,7 +288,7 @@ body:has(#mBtns:not([hidden])) .zones.on{display:none}   /* はじめの画面�
       <li><b>サーブ</b>　下＝下回転、上＝上回転、横＝横回転、タップ＝回転なし</li>
       <li><b>PC</b>　矢印キーで打つ、A・Dで移動、Z・X・Cでツッツキ（＋Shiftで深く）、1・2・3でストップ、V＝ループ、B＝ナックル</li>
     </ul>
-    <div class="mbtns" id="mBtns"><button type="button" class="main" id="goMatch">試合をする</button><button type="button" id="goTut">チュートリアル</button><button type="button" id="goDrill">練習場</button></div>
+    <div class="mbtns" id="mBtns"><button type="button" class="main" id="goMatch">試合をする</button><button type="button" id="goTut">チュートリアル</button><button type="button" id="goDrill">練習場</button><button type="button" id="goStyle">相手：攻撃型</button></div>
     <div class="hint" id="mHint">タップ / スペースで試合開始</div>
   </div>
 </div>
@@ -342,7 +342,8 @@ body:has(#mBtns:not([hidden])) .zones.on{display:none}   /* はじめの画面�
       <dt>左右だけ自分で</dt><dd>左右は自分で合わせます。前後は自動で、打った後は中央へ戻ります。どちらの設定でも、はじかなくてもラケットが届けば当たって返ります（ブロック）。ブロックは相手の球が速いほど速く返り、弾んで上がってくる途中で当てるライジングならもっと速くなります。強い下回転は、当てるだけだとネットにかかります。速い球や回転の強い球を当てるだけで返すと、浮いたりそれたりします。甘い球は相手が強く打ってきます。</dd>
       <dt>おまかせ</dt><dd>体は自動で球の所へ動き、何もしなくてもラケットが届けば返ります（ブロック）。はじくと回転を掛けて打てます。ただし相手のサーブを受ける時だけは、回転を読んで左の親指で自分で動きます。</dd>
       <dt>カット</dt><dd>速く切るほど強い下回転になり、ドライブやループをカットすると相手の回転も上乗せされて、さらに切れます。下へ振って指を離すと切れたカット、下ろした後に<b>0.2秒以上離さずにいる</b>と、ほとんど切れないナックルカットです。離さない間は構えたまま待てるので、早めに振っても合います。同じ振りに見えて回転が違うので、混ぜると相手が浮かせたり、ネットにかけたりします。</dd>
-      <dt>ツッツキ</dt><dd>右側の枠は、相手コートの落とす場所と同じ並びです。上の段をタップすると、速くて深い、刺さるようなツッツキ。下の段をタップすると、ネット際に落とすストップ。中の段はふつうのツッツキです。ストップは相手が触れなければ2回弾んで得点になりますが、上回転の球を止めようとすると浮いて狙われます。</dd>
+      <dt>ツッツキ</dt><dd>右側の枠は、相手コートの落とす場所と同じ並びです。上の段をタップすると、速くて深い、刺さるようなツッツキ。下の段をタップすると、ネット際に落とすストップ。中の段はふつうのツッツキです。ストップは相手が触れなければ2回弾んで得点になりますが、上回転の球を止めようとすると浮いて狙われます。コンピュータも3種類を使い分け、強いほど深いツッツキとストップが増えます。</dd>
+      <dt>相手がカットマンの時</dt><dd>切れたカットは、ループか強く振り上げたドライブで持ち上げるか、ツッツキで返します。ナックルカットは普通のドライブで打てますが、ツッツくと浮いて狙われます。下がっている相手には、ストップで前へ動かすのも有効です。</dd>
       <dt>構える位置</dt><dd>「後ろ（カットマン）」にすると、台から下がって構え、短い球にだけ前へ出ます。下がっている時は、当てるだけでも軽いカットで返ります。</dd>
       <dt>練習モード</dt><dd>チュートリアルでは、移動・ドライブ・ツッツキ・深いツッツキ・ストップ・カット・ナックルカット・ループ・スマッシュ・横回転・流し・ライジングブロック・曲がる球・サーブを順番に覚えられます。練習場では、好きな技を選んで何度でも打てます。試合の途中で始めた時は、終わると続きに戻ります。対戦・観戦中は使えません。</dd>
       <dt>観戦</dt><dd>部屋番号を入れて「番号で観戦」を押すと、対戦中の2人の試合を見られます。視点は、横から・それぞれの選手の後ろから選べます。</dd>
@@ -356,6 +357,11 @@ body:has(#mBtns:not([hidden])) .zones.on{display:none}   /* はじめの画面�
         <button type="button" data-val="1">ふつう</button>
         <button type="button" data-val="2">つよい</button>
       </div>
+    </div>
+    <div>
+      <h3>相手の戦い方</h3>
+      <div class="seg" data-key="cpuPos"><button type="button" data-val="0">攻撃型</button><button type="button" data-val="1">カットマン</button></div>
+      <div class="desc" style="margin-top:6px">カットマンは台から下がり、ドライブや当てるだけの球をカットで返し続けます。同じ振りで、切れたカットとナックルカットを混ぜてきます。バックを粒高にすると、さらにカットマンらしくなります。スマホどうしの対戦と練習モードでは使いません。</div>
     </div>
     <div class="grid2">
       <div>
@@ -724,13 +730,14 @@ function incomingSpin(rb,inTop,power,pw,ty,dir,react,stroke){
 }
 
 /* ---------------- 打球 ---------------- */
+const CUT_ERR=260;                      // カットマンのカットの乱れやすさ
 let cutRead=null;                      // 相手が見込んでいる、こちらのカットの切れ方
 function strike(p,block){
   const isMe=p===me, dir=isMe?-1:1, st=stanceFor(p,ball.x), rb=rubOf(p,st);
   const inTop=ball.top, inSide=ball.side, inKn=Math.abs(ball.kn||0), cap=rb.cap, inSpeed=Math.hypot(ball.vx,ball.vy);
   // ブロックは相手の球の勢いで返る：受けた球が速いほど速く、弾んで上がってくる途中（ライジング）で当てるとさらに速い
   const heat=clamp((inSpeed-450)/950,0,1), rising=clamp((ball.vz-20)/200,0,1);
-  let attack=false, usedSw=null, depth='';
+  let attack=false, usedSw=null, depth='', knCut=false;
   let top,side,pw,tx,ty,lift,short=0,pop=0,push=false,stroke='drive',kind='';
   if(isMe){
     // タップ（ツッツキ）の予約があれば最優先
@@ -788,6 +795,7 @@ function strike(p,block){
     const ty0=ty;
     ({ty,lift,short,pop}=incomingSpin(rb,inTop,liftPower(rb,sw.vy,loop),pw,ty,dir,1,stroke));
     if(depth&&inTop<0) ty=ty0+(ty-ty0)*.25;      // 下回転の球なら、狙った深さがほぼそのまま出る
+    if(push&&R.knCut&&!rb.rev){ pop+=.35; lift+=130; }   // カットマンのナックルを、下回転のつもりでツッツくと浮く
     if(push&&ball.z>95){ const hp=Math.min(1,(ball.z-95)/60); lift+=hp*260; ty+=dir*hp*(depth==='deep'?30:120); pop+=hp; }  // 高い球をツッツくと浮く
     tx+=sideDeviation(p,st,inSide);
     // 弾むラバーほど狙いがぶれる
@@ -814,23 +822,35 @@ function strike(p,block){
     if(ball.z>75){ pw=Math.min(1,lv.pw[1]+.2); ownTop=.5+Math.random()*.4; }
     stroke='drive';
     // 当てるだけの返球や浮いた球は、強く打って逆を突く
-    attack=!R.forcePush&&(R.weak||ball.z>78)&&Math.random()<[.45,.7,.9][S.lv];
+    const cutter=cpuCutter();
+    attack=!R.forcePush&&(R.weak||ball.z>78)&&Math.random()<(cutter?[.25,.45,.6]:[.45,.7,.9])[S.lv];
     if(attack) pw=Math.min(1,lv.pw[1]+.2);
-    if(R.forcePush){ stroke='push'; ownTop=-.65; }
+    if(R.forcePush){
+      // ツッツキの打ち分け：台の近くの低い球なら、ストップでネット際に落とすこともある
+      const r=Math.random(), onTable=ball.y>-15&&ball.z<85, sp=onTable?[.1,.18,.24][S.lv]+(R.depth==='stop'?.15:0):0;
+      depth=r<sp?'stop':r<sp+[.15,.27,.35][S.lv]?'deep':'';
+      stroke='push'; ownTop={deep:-.9,stop:-.4}[depth]||-.65;
+    }
+    // カットマン：上回転や回転の少ない球は、下がってカットする。同じ振りで、切れたカットとナックルを混ぜる
+    let cutV=0;
+    if(cutter&&!attack&&stroke!=='push'&&inTop>-.15){
+      stroke='cut'; knCut=Math.random()<[.15,.25,.32][S.lv];
+      cutV=knCut?.5:[.62,.7,.85][S.lv]+Math.random()*[.25,.38,.6][S.lv]; pw=clamp(cutV*.63,.3,1);
+    }
     // 速い上回転には、ときどきカットブロック
-    if(!attack&&inTop>.4&&ball.z<=75&&Math.random()<.18){ stroke='cut'; ownTop=-.5; pw=.2+Math.random()*.25; }
+    else if(!attack&&stroke!=='push'&&inTop>.4&&ball.z<=75&&Math.random()<.18){ stroke='cut'; ownTop=-.5; pw=.2+Math.random()*.25; }
     push=stroke==='push';
     if(stroke==='drive'&&ball.z>=CPU_SMASH_Z&&Math.random()<[.5,.75,.9][S.lv]) stroke='smash';
     if(stroke==='smash'){
       top=clamp(.15*rb.gen-rb.rev*inTop,-cap,cap);
       ty=NET_Y+220+rb.deep*(T.y1-NET_Y)*.5;
     }else if(stroke==='cut'){
-      top=clamp(ownTop*rb.gen-rb.rev*inTop,-cap,cap);
-      ty=NET_Y+(85+pw*240)+rb.deep*(T.y1-NET_Y);
+      top=cutV?clamp(cutSpin(rb,cutV,inTop)-rb.rev*inTop,-1.35*Math.max(.85,cap),cap):clamp(ownTop*rb.gen-rb.rev*inTop,-cap,cap);
+      ty=NET_Y+(cutV?110+pw*170:85+pw*240)+rb.deep*(T.y1-NET_Y);
     }else if(push){
       pw=.18+Math.random()*.3;
       top=clamp(ownTop*rb.gen*.8-rb.rev*inTop-(rb.rev?0:Math.max(0,-inTop)*.5*rb.top),-cap,cap);
-      ty=NET_Y+(85+pw*170)+rb.deep*.5*(T.y1-NET_Y);
+      ty=depth==='deep'?NET_Y+280+rb.deep*.15*(T.y1-NET_Y):depth==='stop'?NET_Y+62+rb.deep*.12*(T.y1-NET_Y):NET_Y+(85+pw*170)+rb.deep*.5*(T.y1-NET_Y);
     }else{
       top=clamp(ownTop*rb.gen-rb.rev*inTop,-cap,cap);
       ty=NET_Y+(70+pw*(T.y1-NET_Y-120))+rb.deep*(T.y1-NET_Y);
@@ -838,8 +858,14 @@ function strike(p,block){
     side=clamp((Math.random()-.5)*1.3*rb.gen*(push?.5:1)-rb.rev*.7*inSide,-1,1);
     tx=clamp(T.x0+30+Math.random()*(T.x1-T.x0-60)+side*50,T.x0+16,T.x1-16);
     if(attack){ side*=.3; tx=me.x<230?T.x1-35-Math.random()*70:T.x0+35+Math.random()*70; }
+    const ty0=ty;
     ({ty,lift}=incomingSpin(rb,inTop,power,pw,ty,dir,1-read*.6,stroke));
-    if(push&&ball.z>95){ const hp=Math.min(1,(ball.z-95)/60)*(1-lv.react*.5); lift+=hp*260; ty+=dir*hp*120; }
+    if(depth&&inTop<0) ty=ty0+(ty-ty0)*.25;
+    // 速い球や回転の強い球をカットすると、抑えきれずに浮いたり長くなったりする
+    if(cutV){ const e=clamp((inSpeed-850)/900,0,1)*.6+clamp(inTop-.35,0,1)*.7; lift+=Math.random()*Math.random()*e*(1.45-read)*CUT_ERR; }
+    // 粘り合いが長くなると、カットマンも少しずつ乱れる（ラリーが終わらなくならないように）
+    if(cutter){ const u=clamp((S.rally-24)/30,0,1)*(1.4-lv.react); lift+=Math.random()*Math.random()*u*900; }
+    if(push&&ball.z>95){ const hp=Math.min(1,(ball.z-95)/60)*(1-lv.react*.5); lift+=hp*260; ty+=dir*hp*(depth==='deep'?30:120); }
     if(rb.ctl>1){ tx+=(Math.random()*2-1)*22*(rb.ctl-1); ty+=(Math.random()*2-1)*28*(rb.ctl-1)*pw; }
     tx+=sideDeviation(p,st,inSide)*(1-read*.85);
   }
@@ -848,7 +874,7 @@ function strike(p,block){
   // 粒高のカットは浮かせず、低く滑らせる（反転で上回転になった時は、浮きやすいので少し速く）
   const tsubuCut=stroke==='cut'&&p.rub[st]==='tsubu';
   if(tsubuCut&&lift<0){ lift=0; short=0; }   // 下回転は反転して上回転になるので、持ち上げはいらない
-  const spd=(depth==='deep'?1.85:depth==='stop'?1.12/rb.spd:push?1.22+pw*.3:tsubuCut?(1.03+pw*.22)*(1+Math.max(0,top)*.25+.13*clamp(1+top/.8,0,1))/rb.spd:stroke==='cut'?(1.02+pw*.25)/Math.max(1,rb.spd)*(p.rub[st]==='omote'?.95:1):stroke==='loop'?1.42:stroke==='block'?(1.1+heat*.85)*(1+rising*.3):stroke==='lob'?.92:stroke==='smash'?smashSpd:
+  const spd=(depth==='deep'?(isMe?1.85:[1.5,1.65,1.8][S.lv]):depth==='stop'?1.12/rb.spd:push?1.22+pw*.3:tsubuCut?(1.03+pw*.22)*(1+Math.max(0,top)*.25+.13*clamp(1+top/.8,0,1))/rb.spd:stroke==='cut'?(1.02+pw*.25)/Math.max(1,rb.spd)*(p.rub[st]==='omote'?.95:1):stroke==='loop'?1.42:stroke==='block'?(1.1+heat*.85)*(1+rising*.3):stroke==='lob'?.92:stroke==='smash'?smashSpd:
     // ドライブは低く速く。横回転が主の打ち方は、曲がりが見えるように少し遅め
     Math.abs(side)>Math.abs(top)*1.2?1.1+pw*.45:isMe?1.55+pw*.55:[1.3,1.48,1.66][S.lv]+pw*.35)*rb.spd*(attack?1.12:1);
   // 相手もループの強い回転には押されて、浮いたり長くなったりする
@@ -885,7 +911,7 @@ function strike(p,block){
     sol.vx+=-knDrift(kb)+am*(Math.sin(kb.kp+KN_W*tf)-Math.sin(kb.kp))/tf;
   }
   Object.assign(ball,{vx:sol.vx,vy:sol.vy,vz:sol.vz,top:top,side:side,pend:0,kn:kb.kn,kp:kb.kp,br:stroke==='cut'?(p.rub[st]==='ura'?1:1.25):depth==='stop'?1:0});   // 回転の少ない粒高・表のカットも、弾んだ後にしっかり止まる
-  R={hitter:p.id,bOwn:0,bOpp:0,serve:false,tried:{me:false,cpu:false},t0:now,weak:isMe&&((!!block&&stroke!=='cut')||pop>.3),cut:isMe&&(stroke==='cut'||push),depth:depth};
+  R={hitter:p.id,bOwn:0,bOpp:0,serve:false,tried:{me:false,cpu:false},t0:now,weak:isMe&&((!!block&&stroke!=='cut')||pop>.3),cut:isMe&&(stroke==='cut'||push),depth:depth,knCut:knCut};
   p.stance=st; p.swingT=now; p.swingTop=top;
   S.rally++; paintUI();
   if(isMe) showStroke(st,top,side,rb.rev>0&&(Math.abs(inTop)>.12||Math.abs(inSide)>.12));
@@ -1107,11 +1133,12 @@ function planCpu(fresh){
     if(p.b){ if(p.y<NET_Y) seen=true; continue; }
     if(seen&&path[i-1].z>p.z){ apex=path[i-1]; break; }
   }
-  const ty=apex?clamp(apex.y-PLANE-LEAN*.7,cpu.ylo,cpu.yhi):0;
+  // カットマンは、深い球ほど後ろへ下がって取る。短い球には前へ出る
+  const ty=apex?clamp(apex.y-PLANE-LEAN*.7-(cpuCutter()?clamp((150-apex.y)*1.2,0,85):0),cpu.ylo,cpu.yhi):cpuHome();
   const c=contactPoint(cpu,ty);
   if(!c){ cpu.plan=null; return; }
   if(fresh||!cpu.plan) cpu.plan={err:(Math.random()*2-1)*lv.err*(1+Math.abs(ball.kn||0)*2.2)*(R.depth==='deep'?1.35:1),   // ぶれ球は読みにくい
-     back:Math.random()<.3};
+     back:Math.random()<(cpuCutter()?.5:.3)};
   const pl=cpu.plan;
   // 相手の右は -x。フォアなら球を体の右（x が小さい側）に置く
   // 弾むまでは横回転の曲がりを読み切れない（強いほど読める）
@@ -1332,10 +1359,14 @@ function holding(){ if(keys.a||keys.d||keys.w||keys.s) return true; for(const f 
 function footManual(){ return split()&&canSlide()&&foot.x!=null; }
 
 /* ---------------- 設定 ---------------- */
-const CFG={lv:'1',meFore:'ura',meBack:'ura',cpuFore:'ura',cpuBack:'ura',meBo:'1',meSp:'1',cpuBo:'1',cpuSp:'1',ctrl:'easy',angMode:'auto',read:'self',gain:'1',pos:'0'};
+const CFG={lv:'1',meFore:'ura',meBack:'ura',cpuFore:'ura',cpuBack:'ura',meBo:'1',meSp:'1',cpuBo:'1',cpuSp:'1',ctrl:'easy',angMode:'auto',read:'self',gain:'1',pos:'0',cpuPos:'0'};
 const backStance=()=>CFG.pos==='1'&&!(PR.on&&PR.near);               // 台から下がって構える（カットマン）
 const homeY=()=>backStance()&&CFG.ctrl==='easy'?885:800;
+const cpuCutter=()=>CFG.cpuPos==='1'&&!MP.on&&!MP.watch&&!PR.on;   // 相手がカットマン（対戦と練習では使わない）
+const cpuHome=()=>cpuCutter()&&!(S.phase==='serve'&&S.server==='cpu')?-85:0;
 function applyCfg(){
+  cpu.ylo=cpuCutter()?-170:-100;
+  $('goStyle').textContent='相手：'+(CFG.cpuPos==='1'?'カットマン':'攻撃型');
   S.lv=+CFG.lv;
   me.rub.fore=CFG.meFore; me.rub.back=CFG.meBack;
   me.yhi=freeMove()||backStance()?960:900;   // 全部自分で、の時は後ろへ大きく下がれる
@@ -1352,11 +1383,12 @@ function applyCfg(){
   paintRackets();
 }
 document.querySelectorAll('.seg[data-key]').forEach(g=>{
-  g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ CFG[g.dataset.key]=b.dataset.val; applyCfg(); const sk={read:'tt-move',gain:'tt-gain',pos:'tt-pos'}[g.dataset.key]; if(sk) try{ localStorage.setItem(sk,CFG[g.dataset.key]); }catch(e){} }));
+  g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ CFG[g.dataset.key]=b.dataset.val; applyCfg(); const sk={read:'tt-move',gain:'tt-gain',pos:'tt-pos',cpuPos:'tt-cpupos'}[g.dataset.key]; if(sk) try{ localStorage.setItem(sk,CFG[g.dataset.key]); }catch(e){} }));
 });
 try{ const m=localStorage.getItem('tt-move'); if(['free','self','auto'].includes(m)) CFG.read=m;
   const g=localStorage.getItem('tt-gain'); if(['0','1','2'].includes(g)) CFG.gain=g;
-  if(localStorage.getItem('tt-pos')==='1') CFG.pos='1'; }catch(e){}
+  if(localStorage.getItem('tt-pos')==='1') CFG.pos='1';
+  if(localStorage.getItem('tt-cpupos')==='1') CFG.cpuPos='1'; }catch(e){}
 function openSheet(){ if(PR.refresh) PR.refresh(); ui.sheet.classList.add('open'); if(document.exitPointerLock&&document.pointerLockElement) document.exitPointerLock(); $('closeSet').focus({preventScroll:true}); ui.sheet.querySelector('.card').scrollTop=0; }
 function closeSheet(){ ui.sheet.classList.remove('open'); }
 $('openSet').addEventListener('click',openSheet);
@@ -1583,7 +1615,7 @@ function step(dt){
   else{
   // 反応するまでは中央へ戻る動きを続け、反応したら打つ位置へ
   const go=!PR.on&&S.phase==='play'&&R.hitter==='me'&&now-(R.t0||0)>=lv.delay;
-  moveBody(cpu,go?cpu.tx:230,go?cpu.ty:0,lv.vmax,FOOT.acc,dt);
+  moveBody(cpu,go?cpu.tx:230,go?cpu.ty:cpuHome(),lv.vmax,FOOT.acc,dt);
   cpu.x=clamp(cpu.x,-60,520); cpu.y=clamp(cpu.y,cpu.ylo,cpu.yhi);
   let ca=0;
   if(S.phase==='play'&&R.hitter==='me'){ const inS=R.bOpp>0?ball.side:ball.side*.55; ca=clamp(-sideDeviation(cpu,cpu.stance||'fore',inS)/AIM*lv.react,-ANG_MAX,ANG_MAX); }
@@ -1636,13 +1668,14 @@ function step(dt){
       // ストップ：前へ出て触れるかどうか。触れれば、ツッツキか台の上で払って返す
       if(R.depth==='stop'&&inTable(ball.x,ball.y)){
         R.cpuPush=true;
-        if(Math.random()<[.62,.78,.9][S.lv]&&canTouch(p,ball.x,ball.z)){ R.forcePush=Math.random()<.6; strike(p); }
+        if(Math.random()<[.62,.78,.9][S.lv]*(cpuCutter()?.9:1)&&canTouch(p,ball.x,ball.z)){ R.forcePush=Math.random()<.6; strike(p); }
         else R.tried.cpu=true;
         continue;
       }
       // 相手：下回転の短めの球はツッツキで返すことがある
       const heavy=liftNeed(rubOf(p,stanceFor(p,ball.x)),ball.top)>1;   // 切れた球は、ツッツキでつなぐ
-      const pushP=heavy?[.7,.85,.93][S.lv]:ball.top<-.15?[.65,.55,.45][S.lv]:ball.top<.1?.15:0;
+      // カットマンどうしの粘り合いが終わらなくならないよう、ラリーが長引くほど自分から攻める
+      const pushP=cpuCutter()&&ball.top<-.15?[.9,.82,.75][S.lv]-clamp((S.rally-12)/30,0,.55):cpuCutter()?0:heavy?[.7,.85,.93][S.lv]:ball.top<-.15?[.65,.55,.45][S.lv]:ball.top<.1?.15:0;
       R.cpuPush=Math.random()<pushP;
       if(R.cpuPush&&canTouch(p,ball.x,ball.z)){ R.forcePush=true; strike(p); continue; }
     }
@@ -2364,6 +2397,7 @@ PR=(function(){
   };
   const tap=(id,f)=>q(id).addEventListener('click',e=>{ wake(); e.currentTarget.blur(); f(); });
   const tutorial=fromTop=>{ const first=L.findIndex(l=>!done[l.id]); P.slow=true; P.skip=!fromTop&&first>=0; open(fromTop||first<0?0:first,'tut'); };
+  tap('goStyle',()=>{ CFG.cpuPos=CFG.cpuPos==='1'?'0':'1'; try{ localStorage.setItem('tt-cpupos',CFG.cpuPos); }catch(e){} applyCfg(); });
   tap('goMatch',()=>act()); tap('goTut',()=>tutorial(false)); tap('goDrill',()=>P.list());
   q('mBtns').addEventListener('pointerdown',e=>e.stopPropagation());   // ボタンを押しただけで試合が始まらないように
   tap('setLearn',()=>P.list()); tap('tutStart',()=>tutorial(false)); tap('tutTop',()=>tutorial(true)); tap('closeLearn',()=>P.closeList());
